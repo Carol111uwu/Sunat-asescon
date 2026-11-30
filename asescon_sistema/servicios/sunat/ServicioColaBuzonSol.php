@@ -232,6 +232,25 @@ final class ServicioColaBuzonSol
         // Al concluir la consulta activa, un documento diferido pasa a la cola normal.
         // Nunca se interrumpe una sesión SOL ni se reemplaza su estado a mitad de trabajo.
         $this->promoverDocumentosDiferidos();
+
+        $bloqueo = fopen($this->archivoBloqueo, 'c+');
+        if (!$bloqueo) {
+            throw new RuntimeException('No se pudo reservar la cola SOL.');
+        }
+
+        try {
+            if (!flock($bloqueo, LOCK_EX)) {
+                return null;
+            }
+            return $this->tomarSolicitudBloqueada();
+        } finally {
+            flock($bloqueo, LOCK_UN);
+            fclose($bloqueo);
+        }
+    }
+
+    private function tomarSolicitudBloqueada(): ?array
+    {
         $archivos = EstadoCronBuzon::pendientesOrdenados($this->directorioBase, true);
 
         foreach ($archivos as $rutaPendiente) {

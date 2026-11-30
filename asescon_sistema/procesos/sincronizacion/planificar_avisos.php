@@ -24,7 +24,7 @@ foreach(['SOL'=>new ServicioColaBuzonSol(),'SUNAFIL'=>new ServicioColaBuzonSunaf
         $fecha=(string)($estado['finalizado_en']??$estado['solicitado_en']??$estado['actualizado_en']??'');
         $marca=$fecha!==''?strtotime($fecha):false;
                                                                                       
-        $minutos=$buzon==='SOL'&&($estado['estado']??'')==='ADJUNTOS_PENDIENTES'?min(10,$intervalo):$intervalo;
+        $minutos=$intervalo;
         if($marca!==false&&$marca>time()-$minutos*60)continue;
         $elegibles[]=['cliente'=>$cliente,'marca'=>$marca===false?0:$marca];
     }

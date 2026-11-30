@@ -75,11 +75,41 @@ try {
                 $documentoResultado=$datos['documento'];$idDocumento=(int)($solicitud['id_documento']??0);
                 if($idDocumento<1||(int)($documentoResultado['id_documento']??0)!==$idDocumento)throw new RuntimeException('El PDF no corresponde a la solicitud.');
                 $archivosPrivados=new ServicioArchivosPrivados();$archivoResultado=$archivosPrivados->resolver((string)($documentoResultado['archivo']??''),'SOL');
-                $directorioEsperado=realpath(asesconRutaAlmacenamiento().'/sunat/buzon_sol/adjuntos/'.$idCliente.'/'.$idDocumento);
+                $directorioEsperado=realpath(asesconRutaAlmacenamiento().'/sunat/buzon_sol/adjuntos/'.$idCliente.'/'.$idDocumento.'/oficial_temporal');
                 if(!$archivoResultado||!$directorioEsperado||!str_starts_with($archivoResultado,$directorioEsperado.DIRECTORY_SEPARATOR))throw new RuntimeException('La ruta del PDF no es válida para este registro.');
-                $referencia=$archivosPrivados->guardarArchivo($archivoResultado,'SOL',$idCliente,$idDocumento);
-                (new RepositorioDocumentoBuzon($conexion))->vincular('SOL',$idDocumento,$referencia,'c.id_cliente='.(int)$idCliente);
-                if(is_file($archivoResultado)&&basename($archivoResultado)!==basename($referencia))unlink($archivoResultado);
+                $nombreEsperado='sol_'.$idTrabajo.'.pdf';
+                if(basename($archivoResultado)!==$nombreEsperado ||
+                    file_get_contents($archivoResultado,false,null,0,5)!=='%PDF-'){
+                    throw new RuntimeException('El PDF temporal no es valido.');
+                }
+
+                $referencia='almacenamiento/sunat/buzon_sol/adjuntos/'.$idCliente.'/'.$idDocumento.'/oficial_temporal/'.$nombreEsperado;
+
+                $repo=new RepositorioDocumentoBuzon($conexion);
+                $actual=$repo->obtener('SOL',$idDocumento,'c.id_cliente='.(int)$idCliente);
+
+                if(!$actual){
+                    throw new RuntimeException('La notificacion ya no esta disponible.');
+                }
+
+                $anterior=$actual['archivo']??null;
+                $existente=$archivosPrivados->resolver((string)$anterior,'SOL');
+
+                if($existente){
+                    if($existente!==$archivoResultado){
+                        @unlink($archivoResultado);
+                    }
+                }else{
+                    $q=$conexion->prepare('UPDATE buzon_sol_sunat SET archivo=? WHERE id_documento=? AND id_cliente=? AND archivo <=> ?');
+                    $q->bind_param('siis',$referencia,$idDocumento,$idCliente,$anterior);
+                    $q->execute();
+                    $modificados=$q->affected_rows;
+                    $q->close();
+
+                    if($modificados!==1){
+                        throw new RuntimeException('La referencia del documento cambio durante la consulta.');
+                    }
+                }
                 $cola->completarDocumento($idCliente,$idTrabajo);
                 $cola->limpiarTrabajo($idTrabajo);exit(0);
             }
@@ -99,7 +129,9 @@ try {
                 $entrada=json_decode((string)file_get_contents($cola->rutaEntradaTemporal($idTrabajo)),true,512,JSON_THROW_ON_ERROR);
                 $pdfGuardados=(new ServicioResultadoAdjuntosSol($conexion))->guardar($idCliente,$datos['adjuntos']??[],$entrada);
                 require_once dirname(__DIR__,2).'/servicios/sunat/ServicioPrecargaAdjuntosSol.php';
-                $pdfPendientes=max($pdfPendientes,count((new ServicioPrecargaAdjuntosSol($conexion))->pendientes($idCliente,false,0)));
+                if(!empty($solicitud['solo_adjuntos'])){
+                    $pdfPendientes=max($pdfPendientes,count((new ServicioPrecargaAdjuntosSol($conexion))->pendientes($idCliente,false,0)));
+                }
             } catch (Throwable $errorAdjuntos) {
                                                                            
                                                                         
@@ -108,7 +140,9 @@ try {
                 error_log('Buzón SOL: error opcional de PDF después de guardar bandeja (' . get_class($errorAdjuntos) . ').');
             }
             $cola->completar($idCliente, $idTrabajo, $totalDocumentos, $nuevos);
-            $cola->completarAdjuntos($idCliente,$idTrabajo,$pdfGuardados,$pdfPendientes);
+            if(!empty($solicitud['solo_adjuntos'])){
+                $cola->completarAdjuntos($idCliente,$idTrabajo,$pdfGuardados,$pdfPendientes);
+            }
             try {
                 require_once dirname(__DIR__, 2) . '/modelos/comunicaciones/ColaAvisosBuzones.php';
                 (new ColaAvisosBuzones($conexion))->registrar('SUNAT', $idCliente);

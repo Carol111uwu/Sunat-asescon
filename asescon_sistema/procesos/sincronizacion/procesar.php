@@ -30,7 +30,7 @@ do{
         $codigo='CONSULTA_FALLIDA';
         $detalle='La consulta no terminó. Los datos anteriores se conservaron; revisa el registro del módulo.';
         $terminal=false;
-        $datos=array_intersect_key($t,array_flip(['ticket','ticket_iniciado']));
+        $datos=array_intersect_key($t,array_flip(['ticket','ticket_iniciado','rvie_revalidado']));
         $diagnostico='';
         if(in_array((string)$t['modulo'],['RVIE','RCE'],true)&&str_contains($texto,'YA TIENE COMPROBANTES GUARDADOS')){
             $codigo='SIRE_CERO_CON_HISTORIAL';

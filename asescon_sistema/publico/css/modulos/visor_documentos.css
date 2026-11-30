@@ -86,3 +86,22 @@
 .buzon-sol-estado-consulta[data-tipo=error]{background:var(--fondo-error-tema, #fff0f0);color:var(--texto-error-tema, #8a2626)}
 .buzon-sol-estado-consulta[data-tipo=exito]{background:var(--fondo-exito-tema, #eaf8ee);color:var(--texto-exito-tema, #1a6139)}
 @media(max-width:600px){.buzon-sol-sync-form{width:100%}.buzon-sol-estado-consulta{flex-basis:100%}}
+
+/* Selector de archivos originales del comprobante. */
+#archivoComprobanteModal .archivo-comprobante-campo {
+    display: grid !important;
+    gap: 6px;
+    margin: 12px 0;
+}
+
+#archivoComprobanteModal #archivoComprobanteSubida {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: static !important;
+    clip: auto !important;
+    clip-path: none !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 36px;
+}

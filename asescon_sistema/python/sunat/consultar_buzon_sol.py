@@ -20,6 +20,7 @@ except Exception:
 
 from acceso_sol import login, frames, body_text, clean, ErrorAccesoSol
 from navegacion_buzon_sol import siguiente_pagina_sol as _siguiente_pagina
+from navegacion_buzon_sol import rango_pager_sol
 
                                                                            
                                                                               
@@ -136,7 +137,10 @@ def desambiguar_notificaciones(filas:list[dict[str,Any]])->list[dict[str,Any]]:
         huellas=[huella_notificacion(fila) for fila in entradas]
         if len(set(huellas))!=len(huellas):
             raise ErrorAccesoSol('SOL_IDENTIDAD_IRRESOLUBLE',
-                'Hay notificaciones visualmente idénticas sin otra clave comprobable. No se mezclaron ni se descartaron documentos.')
+                f'Filas recuperadas: {len(filas)}. '
+                f'Grupo ambiguo: {len(entradas)} documentos. '
+                f'Claves oficiales: {sum(bool(f.get("clave_oficial")) for f in entradas)}. '
+                'Historial conservado.')
                                                                               
                                                                                
                                                           
@@ -178,11 +182,11 @@ def table_records(page)->list[dict[str,Any]]:
                 rec.append({"identificador_externo":ident,"clave_oficial":oficial,"asunto":asunto[:255],"tipo_documento":(tipo or "Notificación SOL")[:100],"categoria":category(joined),"fecha_recepcion":fecha_iso,"prioridad":"NORMAL","archivo":"","observaciones":joined})
     return rec
 
-def generic_records(page, selectores=None)->list[dict[str,Any]]:
+def generic_records(page, selectores=None, marco=None)->list[dict[str,Any]]:
                                                                     
     found=[]
     selectors=selectores or "[role=row], .mat-row, .p-datatable-tbody > tr, .list-group-item, [role=listitem], .notification-item, .inbox-item, .mensaje-item"
-    for f in frames(page):
+    for f in ([marco] if marco is not None else frames(page)):
         try:
             textos=f.locator(selectors).evaluate_all("""items => items.filter(x=>x.getClientRects().length&&!x.closest('nav,aside')).map(x=>({texto:(x.innerText||'').trim(),atributos:Object.fromEntries(Array.from(x.attributes).filter(a=>a.name.startsWith('data-')).map(a=>[a.name,a.value])),links:Array.from(x.querySelectorAll('a[href]')).map(a=>({href:a.href||'',atributos:Object.fromEntries(Array.from(a.attributes).filter(y=>y.name.startsWith('data-')).map(y=>[y.name,y.value]))}))}))""")
         except Exception: continue
@@ -214,7 +218,170 @@ def _total_visible(page)->int|None:
         if m:return int(m.group(1))
     return None
 
+
+def leer_pager_oficial(page, inicial):
+    registros = []
+    vistos = set()
+    total = inicial[1][2]
+    esperado = 1
+    limite = 400
+
+    for _ in range(limite):
+        actual = rango_pager_sol(page)
+
+        if actual is None:
+            raise ErrorAccesoSol(
+                'SOL_PAGER_NO_DISPONIBLE',
+                'Desaparecio el contador oficial.'
+            )
+
+        marco, (inicio, fin, cantidad) = actual
+
+        if cantidad != total or inicio != esperado or not inicio <= fin <= total:
+            raise ErrorAccesoSol(
+                'SOL_RANGO_INCONSISTENTE',
+                'El rango oficial cambio inesperadamente.'
+            )
+
+        filas = generic_records(page, '#listaMensajes > li', marco)
+
+        if len(filas) != fin - inicio + 1:
+            raise ErrorAccesoSol(
+                'SOL_FILAS_INCOMPLETAS',
+                f'SUNAT anuncia {inicio}-{fin}, pero se leyeron {len(filas)} filas.'
+            )
+
+        firma = tuple(
+            (r.get('identificador_externo', ''), huella_notificacion(r))
+            for r in filas
+        )
+
+        if firma in vistos:
+            raise ErrorAccesoSol(
+                'SOL_PAGINA_REPETIDA',
+                'SUNAT repitio una pagina.'
+            )
+
+        vistos.add(firma)
+        registros.extend(filas)
+
+        if fin == total:
+            if len(registros) != total:
+                raise ErrorAccesoSol(
+                    'SOL_TOTAL_INCOMPLETO',
+                    'No coincide el total recuperado.'
+                )
+
+            return desambiguar_notificaciones(registros)
+
+        esperado = fin + 1
+        siguiente = _siguiente_pagina(page)
+
+        if siguiente is None:
+            raise ErrorAccesoSol(
+                'SOL_PAGINA_FALTANTE',
+                'Todavia existen notificaciones pendientes.'
+            )
+
+
+        from playwright.sync_api import TimeoutError as TimeoutPlaywright
+
+        try:
+            siguiente.click(timeout=15000)
+
+        except TimeoutPlaywright as error:
+            detalle = str(error).lower()
+
+            causas = (
+                ('intercepts pointer events',
+                 'Otro elemento intercepta el clic'),
+                ('not stable',
+                 'El boton sigue en movimiento'),
+                ('not enabled',
+                 'El boton esta deshabilitado'),
+                ('not visible',
+                 'El boton no esta visible'),
+                ('outside of the viewport',
+                 'El boton esta fuera del area visible'),
+                ('detached',
+                 'SUNAT reemplazo el boton durante la carga'),
+            )
+
+            causa = next(
+                (mensaje for patron, mensaje in causas
+                 if patron in detalle),
+                'El boton no estuvo disponible dentro del tiempo permitido'
+            )
+
+            raise ErrorAccesoSol(
+                'SOL_PAGER_CLIC_NO_DISPONIBLE',
+                f'Pagina {inicio}-{fin} de {total}. '
+                f'Causa: {causa}. '
+                'Se conserva el historial anterior.'
+            ) from None
+
+        estable = None
+        avanzo = False
+        observacion = 'Sin cambio confirmado'
+
+        for _ in range(60):
+            page.wait_for_timeout(300)
+            nuevo = rango_pager_sol(page)
+
+            if nuevo is None:
+                estable = None
+                observacion = 'Contador no disponible'
+                continue
+
+            marco_nuevo, (a, b, n) = nuevo
+
+            observacion = f'Contador {a}-{b} de {n}'
+
+            if a != esperado or n != total or not a <= b <= n:
+                estable = None
+                continue
+
+            nuevas = generic_records(page, '#listaMensajes > li', marco_nuevo)
+
+            nueva_firma = tuple(
+                (r.get('identificador_externo', ''), huella_notificacion(r))
+                for r in nuevas
+            )
+
+            observacion += f', filas {len(nuevas)}'
+
+            if nueva_firma == firma:
+                observacion += ', contenido repetido'
+
+            if len(nuevas) != b - a + 1 or nueva_firma == firma:
+                estable = None
+                continue
+
+            if estable == nueva_firma:
+                avanzo = True
+                break
+
+            estable = nueva_firma
+
+        if not avanzo:
+            raise ErrorAccesoSol(
+                'SOL_PAGER_ESTANCADO',
+                f'Esperado desde {esperado} de {total}. '
+                f'{observacion}. Recuperados: {len(registros)}.'
+            )
+
+    raise ErrorAccesoSol(
+        'SOL_LIMITE_COBERTURA',
+        'Se alcanzo el limite de paginas sin completar el historial.'
+    )
+
+
 def read_inbox(page)->list[dict[str,Any]]:
+    oficial = rango_pager_sol(page)
+
+    if oficial is not None:
+        return leer_pager_oficial(page, oficial)
+
     registros:list[dict[str,Any]]=[]
     vistos=set()
     total_esperado=_total_visible(page)
@@ -230,6 +397,11 @@ def read_inbox(page)->list[dict[str,Any]]:
             raise ErrorAccesoSol('SOL_LIMITE_COBERTURA','La bandeja supera el límite de seguridad de esta ejecución. Se conservaron los registros anteriores.')
         if total_esperado is not None:
             if len(registros)==total_esperado:
+                if _siguiente_pagina(page) is not None:
+                    raise ErrorAccesoSol(
+                        'SOL_PAGINACION_INCONSISTENTE',
+                        'El total anunciado coincide, pero existe otra pagina disponible.'
+                    )
                 return desambiguar_notificaciones(registros)
             if len(registros)>total_esperado:
                 raise ErrorAccesoSol(
@@ -238,6 +410,11 @@ def read_inbox(page)->list[dict[str,Any]]:
                 )
         siguiente=_siguiente_pagina(page)
         if siguiente is None:
+            if total_esperado is None and len(filas)>=25:
+                raise ErrorAccesoSol(
+                    'SOL_PAGINACION_NO_CONFIRMADA',
+                    'No se pudo confirmar el final de la bandeja. Se conserva el historial anterior.'
+                )
             if total_esperado is not None and len(registros)<total_esperado:
                 raise ErrorAccesoSol('SOL_PAGINACION_INCOMPLETA',f'La bandeja indica {total_esperado} resultados, pero solo se identificaron {len(registros)}. No se guardará una lectura incompleta.')
             return desambiguar_notificaciones(registros)

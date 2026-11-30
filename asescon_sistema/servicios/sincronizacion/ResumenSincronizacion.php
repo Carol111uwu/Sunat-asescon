@@ -60,7 +60,7 @@ final class ResumenSincronizacion
             ]+self::contadores();
             if(!isset($grupos[$id]['modulos'][$modulo]))$grupos[$id]['modulos'][$modulo]=['modulo'=>$modulo,'nombre'=>self::MODULOS[$modulo],'trabajos'=>[]]+self::contadores();
             if(!isset($modulos[$modulo]))$modulos[$modulo]=['modulo'=>$modulo,'nombre'=>self::MODULOS[$modulo]]+self::contadores();
-            $advertencia=$estado==='COMPLETADO'&&((int)($t['pdf_pendientes']??0)>0||($t['codigo']??'')==='PDF_PENDIENTES');
+            $advertencia=$estado==='COMPLETADO'&&!in_array($modulo,['SOL','SUNAFIL'],true)&&((int)($t['pdf_pendientes']??0)>0||($t['codigo']??'')==='PDF_PENDIENTES');
             $registros=$estado==='COMPLETADO'?max(0,(int)($t['registros']??0)):0;
             foreach([&$totales,&$grupos[$id],&$grupos[$id]['modulos'][$modulo],&$modulos[$modulo]] as &$contador){
                 $contador['total']++;$contador[self::ESTADOS[$estado]]++;$contador['registros']+=$registros;$contador['advertencias']+=(int)$advertencia;

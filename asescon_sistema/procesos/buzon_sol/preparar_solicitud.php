@@ -21,6 +21,12 @@ $idTrabajo = (string)$solicitud['id_trabajo'];
 $idCliente = (int)$solicitud['id_cliente'];
 
 try {
+    if (!empty($solicitud['solo_adjuntos'])) {
+        $cola->fallar($idCliente, $idTrabajo, 'Precarga desactivada. Los PDF se descargan solamente bajo solicitud individual.');
+        $cola->limpiarTrabajo($idTrabajo);
+        exit(0);
+    }
+
     $stmt = $conexion->prepare('SELECT ruc FROM clientes WHERE id_cliente=? AND estado=\'ACTIVO\' LIMIT 1');
     if (!$stmt) {
         throw new RuntimeException('No se pudo preparar la consulta del cliente.');
@@ -46,7 +52,7 @@ try {
         $entrada['documento']=$documento;$entrada['id_trabajo']=$idTrabajo;
         $entrada['modo_documento']=($solicitud['modo_documento']??'PDF')==='DETALLE'?'DETALLE':'PDF';
         $entrada['ruta_progreso']=$cola->rutaProgresoTemporal($idTrabajo);
-        $entrada['directorio_adjuntos']=asesconRutaAlmacenamiento().'/sunat/buzon_sol/adjuntos/'.$idCliente.'/'.$idDocumento;
+        $entrada['directorio_adjuntos']=asesconRutaAlmacenamiento().'/sunat/buzon_sol/adjuntos/'.$idCliente.'/'.$idDocumento.'/oficial_temporal';
     }
     $entrada['id_trabajo']=$idTrabajo;
     $entrada['ruta_progreso']=$cola->rutaProgresoTemporal($idTrabajo);

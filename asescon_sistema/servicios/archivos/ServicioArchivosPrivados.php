@@ -25,6 +25,25 @@ final class ServicioArchivosPrivados
             if($marca===false)return null;
             $referencia=substr($referencia,$marca+1);
         }
+        $temporalSol=$modulo==='SOL'
+            && preg_match('~^almacenamiento/sunat/buzon_sol/adjuntos/[0-9]+/[0-9]+/oficial_temporal/sol_[0-9]{14}-[a-f0-9]{12}[.]pdf$~D',$referencia);
+
+        $temporalSunafil=$modulo==='SUNAFIL'
+            && preg_match('~^almacenamiento/sunafil/buzon_sunafil/adjuntos/[0-9]+/oficial/SUNAFIL-[a-f0-9]{40}[.]pdf$~D',$referencia);
+
+        if (PHP_SAPI !== 'cli' && ($temporalSol || $temporalSunafil)) {
+            static $candadosLectura=[];
+            $rutaLock=$this->raiz.'/almacenamiento/sincronizacion/almacenamiento.lock';
+
+            if (!isset($candadosLectura[$rutaLock])) {
+                $lock=fopen($rutaLock,'c+');
+                if (!$lock || !flock($lock,LOCK_SH)) {
+                    throw new RuntimeException('No se pudo proteger la lectura del PDF temporal.');
+                }
+                $candadosLectura[$rutaLock]=$lock;
+            }
+        }
+
         $ruta=realpath($this->raiz.'/'.ltrim($referencia,'/'));
         if(!$ruta||!str_starts_with($ruta,$base.DIRECTORY_SEPARATOR)||!is_file($ruta)||!is_readable($ruta))return null;
         return $ruta;

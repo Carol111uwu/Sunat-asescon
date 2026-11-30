@@ -87,11 +87,21 @@ class ServicioOperacionesSire
 
     public function solicitar(int $idCliente, string $libro, string $periodo): array
     {
+        return $this->solicitarInterno($idCliente,$libro,$periodo,false);
+    }
+
+    public function revalidarPropuestaRvie(int $idCliente,string $periodo): array
+    {
+        return $this->solicitarInterno($idCliente,'RVIE',$periodo,true);
+    }
+
+    private function solicitarInterno(int $idCliente,string $libro,string $periodo,bool $revalidar): array
+    {
         [$nombre, $codigo] = $this->libro($libro);
         $this->exigirEjecucion($nombre);
         $this->validarPeriodo($periodo);
         $cliente = $this->cliente($idCliente);
-        $existente = $this->repositorio->obtenerTicketEnProceso($idCliente, $periodo, $nombre);
+        $existente = $revalidar ? null : $this->repositorio->obtenerTicketEnProceso($idCliente, $periodo, $nombre);
         if ($existente !== null) {
             return [
                 'cliente' => $cliente,
@@ -134,7 +144,9 @@ class ServicioOperacionesSire
         if ($ticket === '') {
             throw new RuntimeException('SUNAT no devolvió un ticket válido.');
         }
-        $this->repositorio->registrarTicket($idCliente, $periodo, $nombre, $ticket);
+        if (!$revalidar || !$this->repositorio->existeTicket($idCliente,$periodo,$nombre,$ticket)) {
+            $this->repositorio->registrarTicket($idCliente, $periodo, $nombre, $ticket);
+        }
         $this->auditar('SOLICITAR_SIRE', $idCliente, 'sire_descargas', $ticket, $nombre . ' ' . $periodo);
         return ['cliente' => $cliente, 'libro' => $nombre, 'periodo' => $periodo, 'num_ticket' => $ticket];
     }

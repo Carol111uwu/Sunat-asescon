@@ -13,15 +13,27 @@ try{
     if(!$ruta){http_response_code(404);exit('No hay un archivo PDF vinculado a esta notificación.');}
     $descargar=!empty($_GET['descargar']);
     $liberar=null;
-    if ($descargar && getenv('ASESCON_PDF_SOLO_DISPOSITIVO')==='1' && in_array($buzon,['SOL','SUNAFIL'],true)) {
+    $referencia=(string)($d['archivo']??'');
+    $cliente=(int)$d['id_cliente'];
+    $prefijo='almacenamiento/sunat/buzon_sol/adjuntos/'.$cliente.'/'.$id.'/oficial_temporal/';
+    $temporalOficial=$buzon==='SOL'
+        && str_starts_with($referencia,$prefijo)
+        && preg_match('/^sol_[0-9]{14}-[a-f0-9]{12}[.]pdf$/D',substr($referencia,strlen($prefijo)));
+
+    if ($descargar && getenv('ASESCON_PDF_SOLO_DISPOSITIVO')==='1' && $temporalOficial) {
         // El cliente conserva su PDF. En el servidor sólo se mantiene mientras
         // se transmite; se preserva el registro de notificación y sus estados.
-        $liberar=static function()use($conexion,$id,$buzon,$ruta):void{
-            $tabla=$buzon==='SOL'?'buzon_sol_sunat':'buzon_sunafil';
-            $q=$conexion->prepare("UPDATE {$tabla} SET archivo='' WHERE id_documento=?");
+        $liberar=static function()use($conexion,$id,$cliente,$referencia,$ruta):void{
+            $q=$conexion->prepare("UPDATE buzon_sol_sunat SET archivo='' WHERE id_documento=? AND id_cliente=? AND archivo=?");
             if(!$q)throw new RuntimeException('No se pudo liberar la referencia al PDF.');
-            $q->bind_param('i',$id);$q->execute();$q->close();
-            @unlink($ruta);
+            $q->bind_param('iis',$id,$cliente,$referencia);
+            $q->execute();
+            $modificados=$q->affected_rows;
+            $q->close();
+
+            if($modificados===1){
+                @unlink($ruta);
+            }
         };
     }
     $archivos->servir($ruta,$descargar,strtolower($buzon).'_'.$id.'.pdf',$liberar);

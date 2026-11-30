@@ -142,7 +142,7 @@ def esperar_bandeja_sol(page, segundos: int, paginas_previas: set, menus_abierto
         elif paginas:
             paginas[-1].wait_for_timeout(300)
         else:
-            break
+            time.sleep(0.3)
     return None
 
 
@@ -219,7 +219,7 @@ def login(page,ruc:str,usuario:str,clave:str):
     ri.fill(ruc);ui.fill(usuario);pwd.fill(clave)
     if not click_text(page,[r'iniciar\s*sesi[oó]n',r'^ingresar$',r'^entrar$']):pwd.press('Enter')
 
-    bandeja = esperar_bandeja_sol(page, 20, paginas_previas, menus_abiertos)
+    bandeja = esperar_bandeja_sol(page, 45, paginas_previas, menus_abiertos)
     if bandeja is not None:
         return bandeja
 
@@ -227,18 +227,45 @@ def login(page,ruc:str,usuario:str,clave:str):
                   and (p is page or p not in paginas_previas) and origen_sol(p.url)]
     sesion = next((p for p in reversed(candidatas)
                    if find_input(p, ['input[type="password"]']) is None), None)
+
     if sesion is None:
-        raise ErrorAccesoSol('SOL_AUTENTICACION_INCOMPLETA',
-                             'SUNAT no terminó el acceso. Revisa si el portal solicita una verificación o muestra un aviso.')
+        formularios = 0
+        avisos = 0
+
+        for candidata in candidatas:
+            if find_input(candidata, ['input[type="password"]']) is not None:
+                formularios += 1
+
+            for marco in frames(candidata):
+                try:
+                    if origen_sol(marco.url):
+                        avisos += marco.locator(
+                            '[role="alert"]:visible'
+                        ).count()
+                except Exception:
+                    continue
+
+        if not candidatas:
+            causa = 'No existe una pagina oficial activa tras el acceso.'
+        elif formularios:
+            causa = 'El formulario de acceso permanece visible.'
+        else:
+            causa = 'La redireccion del acceso no se completo.'
+
+        raise ErrorAccesoSol(
+            'SOL_AUTENTICACION_INCOMPLETA',
+            f'{causa} Avisos visibles: {avisos}. '
+            'Revisar acceso en el portal oficial.'
+        )
 
     causas = []
     for url in BUZON_URLS:
         try:
-            goto_retry(sesion, url, 1, 15000)
+            goto_retry(sesion, url, 1, 25000)
         except ErrorAccesoSol as error:
             causas.append(error.causa or error.codigo)
             continue
-        bandeja = esperar_bandeja_sol(sesion, 6, paginas_previas, set())
+        bandeja = esperar_bandeja_sol(sesion, 20, paginas_previas, set())
         if bandeja is not None:
             return bandeja
     detalle = ' Último error de navegación: '+causas[-1]+'.' if causas else ''

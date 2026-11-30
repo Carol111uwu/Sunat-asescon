@@ -40,6 +40,16 @@ final class EjecutorNocturno
                 && in_array($estado['estado'] ?? '', ['PENDIENTE', 'PROCESANDO'], true)) {
                 return ['estado'=>'PENDIENTE', 'buzon_iniciado'=>$inicioBuzon, 'espera_buzon'=>true];
             }
+            if ($modulo==='SUNAFIL'
+                && ($estado['estado']??'')==='ERROR'
+                && empty($estado['id_documento'])
+                && !empty($t['trabajo_buzon'])
+                && ($estado['id_trabajo']??'')===$t['trabajo_buzon']
+                && preg_match('/TIEMPO_AGOTADO|ERR_CONNECTION|ERR_TIMED_OUT/i',(string)($estado['mensaje']??''))) {
+                return ['estado'=>'ERROR',
+                    'codigo'=>'BUZON_SUNAFIL_FALLIDO',
+                    'mensaje'=>'SUNAFIL no responde desde el servidor. Se conservaron las notificaciones anteriores.'];
+            }
             if(!in_array($estado['estado']??'',['PENDIENTE','PROCESANDO'],true)||empty($t['trabajo_buzon'])){
                 $esReintento=($estado['estado']??'')==='ERROR';$estado=$cola->solicitar($id,0);return ['estado'=>'PENDIENTE','trabajo_buzon'=>$estado['id_trabajo']??'','buzon_iniciado'=>$inicioBuzon,'espera_buzon'=>!$esReintento,'codigo'=>$esReintento?($modulo==='SOL'?'BUZON_SOL_FALLIDO':'BUZON_SUNAFIL_FALLIDO'):''];
             }
@@ -68,7 +78,37 @@ final class EjecutorNocturno
             $inicioTicket=$t['ticket_iniciado']=(int)($t['ticket_iniciado']??0)?:time();
             // descargar verifica el estado del ticket antes de obtener sus archivos.
             $t['fase_sire']='consultar_descargar';
-            $r=$s->descargar($id,$modulo,$periodo,$ticket);
+            try {
+                $r=$s->descargar($id,$modulo,$periodo,$ticket);
+            } catch (ExcepcionSunat $error) {
+                if ($modulo!=='RVIE'
+                    || (int)$error->getHttpStatus()!==500
+                    || !empty($t['rvie_revalidado'])
+                    || time()-$inicioTicket>=7200) {
+                    throw $error;
+                }
+
+                $t['rvie_revalidado']=true;
+                $sol=$s->revalidarPropuestaRvie($id,$periodo);
+
+                if (($sol['sin_comprobantes']??false)===true
+                    && ($sol['procesado']??false)===true) {
+                    return ['estado'=>'COMPLETADO','registros'=>0];
+                }
+
+                $nuevoTicket=trim((string)($sol['num_ticket']??''));
+                if ($nuevoTicket==='' || $nuevoTicket===$ticket) {
+                    throw $error;
+                }
+
+                $t['ticket']=$nuevoTicket;
+                return ['estado'=>'PENDIENTE',
+                    'ticket'=>$nuevoTicket,
+                    'ticket_iniciado'=>$inicioTicket,
+                    'rvie_revalidado'=>true,
+                    'codigo'=>'TICKET_EN_PROCESO',
+                    'espera_ticket'=>true];
+            }
             if(empty($r['descargado'])){
                 if(time()-$inicioTicket>=7200){
                     return ['estado'=>'ERROR','ticket'=>$ticket,'codigo'=>'TICKET_SUNAT_SIN_RESPUESTA',
@@ -104,7 +144,8 @@ final class EjecutorNocturno
             if (!$padron->cacheVigente()) {
                 throw new RuntimeException('El Padrón RUC aún se está actualizando o el índice disponible está desactualizado.');
             }
-            return ['estado'=>'COMPLETADO','mensaje'=>'Catálogo de RUC disponible para consultas del día.'];
+            $estadoPadron=$padron->obtenerEstado();
+            return ['estado'=>'COMPLETADO','registros'=>max(0,(int)($estadoPadron['registros_indexados']??0)),'mensaje'=>'Catálogo de RUC disponible para consultas del día.'];
         }
         if($modulo==='SSCO'){
             require_once __DIR__.'/../sunat/LectorPadronSsco.php';require_once __DIR__.'/../../modelos/sunat/PadronSsco.php';

@@ -58,7 +58,8 @@ try {
                 continue;
             }
             $errorTemporal = ($actual['estado'] ?? '') === 'ERROR' && empty($actual['id_documento'])
-                && preg_match('/TIEMPO_AGOTADO|ERR_CONNECTION|ERR_TIMED_OUT|HTTP 5[0-9]{2}|tiempo permitido/i', (string)($actual['mensaje'] ?? ''));
+                && preg_match('/SOL_BANDEJA_NO_DISPONIBLE|TIEMPO_AGOTADO|ERR_CONNECTION|ERR_TIMED_OUT|HTTP 5[0-9]{2}|tiempo permitido/i', (string)($actual['mensaje'] ?? ''));
+            if ($errorTemporal && $ultimo>0 && $segundos-$ultimo<3600) continue;
             if (!$necesario && !$errorTemporal) continue;
             $enCurso=in_array(strtoupper((string)($actual['estado']??'')),['PENDIENTE','PROCESANDO','EN_COLA'],true);
             if ($enCurso) {

@@ -1402,13 +1402,6 @@ def main() -> None:
                     data["categorias_no_verificadas"] = []
                     data["notificaciones"] = read_inbox(page, data["categorias_no_verificadas"])
                     data["cantidad"] = len(data["notificaciones"])
-                    if os.environ.get("ASESCON_PRECARGAR_PDF", "0") == "1":
-                        try:
-                            data["pdf_descargados"] = guardar_adjuntos(
-                                page, data["notificaciones"], str(req.get("raiz_archivos", "")), int(req.get("id_cliente", 0))
-                            )
-                        except OSError:
-                            sys.stderr.write("SUNAFIL: no se pudo guardar uno o más PDF en el volumen privado.\n")
                     for notificacion in data["notificaciones"]:
                         notificacion.pop("enlace_pdf", None)
                 elif modo == "pdf":

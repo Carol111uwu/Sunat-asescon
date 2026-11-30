@@ -12,8 +12,8 @@ x-entorno-asescon: &entorno-asescon
   ASESCON_DB_SUNAT_PASSWORD: ${ASESCON_DB_PASSWORD:?Define ASESCON_DB_PASSWORD in .env}
   ASESCON_FORCE_HTTPS: "1"
   # Activar tras comprobar descargas y respaldos: al descargar elimina la copia temporal.
-  ASESCON_PDF_SOLO_DISPOSITIVO: ${ASESCON_PDF_SOLO_DISPOSITIVO:-0}
-  ASESCON_PRECARGAR_PDF: ${ASESCON_PRECARGAR_PDF:-0}
+  ASESCON_PDF_SOLO_DISPOSITIVO: "1"
+  ASESCON_PRECARGAR_PDF: "0"
   ASESCON_INTERVALO_BUZONES: ${ASESCON_INTERVALO_BUZONES:-10800}
   ASESCON_BUZONES_POR_RONDA: ${ASESCON_BUZONES_POR_RONDA:-3}
   ASESCON_SOL_MAX_PAGINAS: ${ASESCON_SOL_MAX_PAGINAS:-300}
@@ -117,6 +117,38 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  worker-sunafil:
+    image: asescon-sistema:local
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 5m
+    user: www-data
+    environment: *entorno-asescon
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - asescon_private_data:/var/www/html/asescon_datos_privados
+      - asescon_secure_data:/var/www/html/asescon_secure
+      - asescon_recursos_privados:/var/www/html/asescon_recursos_privados
+    shm_size: 512mb
+    mem_limit: 1536m
+    healthcheck:
+      disable: true
+    command:
+      - /bin/bash
+      - -c
+      - |
+        detener=0
+        trap 'detener=1' TERM INT
+        echo '[worker-sunafil] Iniciado. Revisión de cola cada 5 segundos.'
+        while [ "$$detener" -eq 0 ]; do
+          /bin/bash /var/www/html/asescon_sistema/procesos/buzon_sunafil/procesar_cola.sh
+          if [ "$$detener" -eq 0 ]; then
+            sleep 5
+          fi
+        done
 
   worker-sol:
     build:

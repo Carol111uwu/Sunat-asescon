@@ -80,16 +80,10 @@ try {
                 $cola->completarPdf($idCliente, $idTrabajo);
             } else {
                 $documentos = is_array($datos['notificaciones'] ?? null) ? $datos['notificaciones'] : [];
-                $archivos = new ServicioArchivosPrivados();
                 foreach ($documentos as &$documento) {
-                    if (!is_array($documento)) {
-                        continue;
+                    if (is_array($documento)) {
+                        $documento['archivo'] = '';
                     }
-                    $identificador = (string) ($documento['identificador_externo'] ?? '');
-                    $referencia = (string) ($documento['archivo'] ?? '');
-                    $esperada = ServicioArchivosPrivados::CARPETAS['SUNAFIL'] . "/{$idCliente}/oficial/{$identificador}.pdf";
-                    $documento['archivo'] = preg_match('/^SUNAFIL-[a-f0-9]{40}$/D', $identificador)
-                        && $referencia === $esperada && $archivos->resolver($referencia, 'SUNAFIL') ? $referencia : '';
                 }
                 unset($documento);
                 require_once dirname(__DIR__, 2) . '/servicios/buzones/RegistroNovedadesBuzones.php';
