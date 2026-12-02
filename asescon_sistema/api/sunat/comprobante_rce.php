@@ -55,7 +55,7 @@ if ($esCorreo) {
 $esPdf = ($formato ?? 'pdf') === 'pdf';
 session_write_close();
 try {
-    $registro = (new RepositorioLecturaSire($conexion))->obtenerComprobanteRce($idCliente, $idDetalle, $esPdf || $esCorreo);
+    $registro = (new RepositorioLecturaSire($conexion))->obtenerComprobanteRce($idCliente, $idDetalle, true);
     if (!$registro) {
         $fallar(404, 'El comprobante ya no está disponible. Vuelve a abrir el detalle de RCE.');
     }

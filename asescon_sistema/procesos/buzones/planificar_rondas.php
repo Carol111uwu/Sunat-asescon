@@ -26,7 +26,6 @@ try {
     $fecha=$ahora->format('Y-m-d');
     $segundos=$ahora->getTimestamp();
     $intervalo=max(1800,(int)(getenv('ASESCON_INTERVALO_BUZONES')?:10800)); // por defecto 3 h
-    $maxRonda=max(1,min(5,(int)(getenv('ASESCON_BUZONES_POR_RONDA')?:3)));
     $resultado=$conexion->query(
         "SELECT DISTINCT c.id_cliente FROM clientes c ".
         "JOIN credenciales_sunat cs ON cs.id_cliente=c.id_cliente ".
@@ -73,7 +72,7 @@ try {
                     'dia'=>$fecha,'solicitado_en'=>$segundos,
                     'resultado'=>!empty($solicitud['reutilizada'])?'REUTILIZADA':'PROGRAMADA',
                 ];
-                if (++$programados >= $maxRonda) break;
+                $programados++;
             } catch(Throwable $error) {
                 $estado[$tipo][$id]=['dia'=>$fecha,'solicitado_en'=>$segundos,'resultado'=>'ERROR_EN_COLA'];
                 error_log('Ronda '.$tipo.' id_cliente='.$id.': '.get_class($error));

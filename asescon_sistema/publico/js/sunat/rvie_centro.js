@@ -29,7 +29,7 @@
   let pausaSolicitada = false;
   let reanudarPausa = null;
   const registroPendientes = window.AsesconPendientesAnualesSire?.crear({
-    libro: 'RVIE', formulario, cliente, anio, panel: $('rviePendientesAnuales'),
+    libro: 'RVIE', formulario, cliente, mes, anio, panel: $('rviePendientesAnuales'),
     texto: $('rviePendientesTexto'), boton: recuperarPendientes,
     ocupado: () => trabajando, soloLectura: () => consultar.dataset.soloLectura === '1'
   });
@@ -145,6 +145,10 @@
   }
 
   function cambioSeleccion() {
+    if (!trabajando) {
+      verSeleccion();
+      return;
+    }
     if (trabajando && avisoSeleccion) {
       avisoSeleccion.hidden = false;
       avisoSeleccion.textContent = 'Cambiaste los filtros. El lote actual sigue con su selección original; cuando termine, pulsa «Ver/consultar» para aplicar los nuevos filtros.';
@@ -171,6 +175,8 @@
     recuperacionSolicitada = null;
     estadoOcultoPorUsuario = false;
     trabajando = true;
+    const filtrosActivos = [cliente, mes, anio].filter(e => !e.disabled);
+    filtrosActivos.forEach(e => { e.disabled = true; });
     consultar.disabled = true;
     consultar.textContent = 'Verificando datos…';
     if (avisoSeleccion) avisoSeleccion.hidden = true;
@@ -292,6 +298,7 @@
     } catch (error) {
       mensaje('No se pudo preparar la consulta: ' + String(error.message || error));
     } finally {
+      filtrosActivos.forEach(e => { e.disabled = false; });
       trabajando = false;
       pausaSolicitada = false;
       reanudarPausa = null;

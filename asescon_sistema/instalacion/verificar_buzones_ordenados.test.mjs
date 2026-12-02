@@ -11,7 +11,7 @@ test('SOL: una consulta explícita, selección de cliente y acciones secundarias
   assert.match(vista,/Consultar \/ reintentar todas/);
   assert.doesNotMatch(vista,/action="\.\.\/\.\.\/controladores\/buzones\/ControladorSincronizacionBuzones\.php"/);
   assert.match(vista,/data-buzon-detalle="SOL"/);
-  assert.match(vista,/data-buzon-pdf/);
+  assert.match(vista,/abrir_pdf\.php/);
   assert.doesNotMatch(vista,/Más acciones/);
   assert.match(vista,/componentes\/enviar_notificacion\.php/);
   const enviar = ver('vistas/buzones/componentes/enviar_notificacion.php');
@@ -43,8 +43,8 @@ test('SUNAFIL: filtros del servidor, consulta separada y detalle de requerimient
   }
   assert.match(controlador,/contarFiltrados\(/);
   assert.match(modelo,/clientesConNotificaciones\(/);
-  assert.match(controlador,/\$clienteListado>0\?\$m->listar\(/);
-  assert.match(ver('vistas/buzones/componentes/navegador_empresas.php'),/Siguiente ›/);
+  assert.match(controlador,/\$m->listar\(\$f,\$estado,\$idCliente,\$tipo,\$desde,\$hasta,0\)/);
+  assert.doesNotMatch(vista,/paginacion_documentos/);
   assert.match(modelo,/b\.tipo_documento=/);
   assert.match(modelo,/DATE\(COALESCE\(b\.fecha_recepcion,b\.fecha_documento\)\)/);
   assert.match(ver('procesos/buzon_sunafil/preparar_solicitud.php'),/obtenerSolPorCliente\(\$idCliente\)/);

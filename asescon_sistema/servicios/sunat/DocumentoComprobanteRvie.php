@@ -37,18 +37,70 @@ final class DocumentoComprobanteRvie
         };
     }
 
+
     public function excel(): string
     {
+        $xml = $this->registro['datos_xml'] ?? [];
+        $items = $xml['items'] ?? [];
+
+        $cabeceras = [
+            'Empresa', 'RUC empresa', 'Cliente',
+            'Documento', 'Tipo', 'Serie', 'Numero',
+            'Fecha de emision', 'Periodo SIRE', 'CAR SUNAT',
+            'Estado', 'Base imponible (S/)', 'IGV (S/)',
+            'Total (S/)', 'Origen', 'Cantidad', 'Unidad',
+            'Codigo producto', 'Descripcion', 'Valor unitario sin impuestos',
+            'ICBPER', 'Moneda XML',
+            'Subtotal sin impuestos', 'Precio unitario con impuestos',
+            'IGV del concepto', 'Descuento', 'Cargos'
+        ];
+
+        $filas = [[
+            $this->campo('empresa_asescon'),
+            $this->campo('ruc_empresa'),
+            $this->campo('razon_social_cliente'),
+            $this->campo('documento_cliente'),
+            $this->tipo(),
+            $this->campo('serie'),
+            $this->campo('numero'),
+            $this->campo('fecha_emision'),
+            $this->campo('periodo'),
+            $this->campo('car_sunat'),
+            $this->campo('estado_registro'),
+            $this->campo('base_imponible'),
+            $this->campo('igv'),
+            $this->campo('importe_total'),
+            'Resumen SIRE'
+        ]];
+
+        foreach ($items as $item) {
+            $filas[] = array_merge(
+                array_fill(0, 14, null),
+                ['Concepto XML'],
+                array_pad(array_slice($item, 0, 6), 6, ''),
+                [$xml['moneda'] ?? ''],
+                array_pad(array_slice($item, 6, 5), 5, '')
+            );
+        }
+
+        if (!$items) {
+            $filas[] = array_merge(
+                array_fill(0, 14, null),
+                ['XML sin conceptos disponibles', '', '', '',
+                 'No se dispone del detalle original vinculado.']
+            );
+        }
+
+        $tipos = array_fill(0, count($cabeceras), 'text');
+        $tipos[7] = 'date';
+        $tipos[11] = $tipos[12] = $tipos[13] = 'money';
+
         return (new ExportadorExcelSire())->crear(
-            'Registro de ventas | ASESCON',
-            'SUNAT SIRE · ' . $this->numero(),
-            ['Empresa', 'RUC empresa', 'Cliente', 'Documento cliente', 'Tipo', 'Serie', 'Número',
-             'Fecha de emisión', 'Período SIRE', 'CAR SUNAT', 'Estado', 'Base imponible (S/)', 'IGV (S/)', 'Total (S/)'],
-            [[$this->campo('empresa_asescon'), $this->campo('ruc_empresa'), $this->campo('razon_social_cliente'),
-              $this->campo('documento_cliente'), $this->tipo(), $this->campo('serie'), $this->campo('numero'),
-              $this->campo('fecha_emision'), $this->campo('periodo'), $this->campo('car_sunat'), $this->campo('estado_registro'),
-              $this->campo('base_imponible'), $this->campo('igv'), $this->campo('importe_total')]],
-            ['text', 'text', 'text', 'text', 'text', 'text', 'text', 'date', 'text', 'text', 'text', 'money', 'money', 'money'],
+            'Comprobante RVIE - ASESCON',
+            'SUNAT SIRE - ' . $this->numero(),
+            $cabeceras,
+            $filas,
+            $tipos,
             'Comprobante RVIE'
         );
     }

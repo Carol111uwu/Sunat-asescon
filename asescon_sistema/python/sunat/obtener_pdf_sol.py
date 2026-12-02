@@ -1,6 +1,6 @@
                                                                   
 from __future__ import annotations
-import os,re,time
+import hashlib,os,re,time
 from pathlib import Path
 from urllib.parse import urlsplit,urljoin
 from acceso_sol import clean,frames,body_text,ErrorAccesoSol
@@ -59,14 +59,14 @@ def _identidad_fila_tabla(item, derivada: bool = False) -> str:
     return clave
 
 
-def _identidad_fila_generica(item, derivada: bool = False) -> str:
+def _identidad_fila_generica(item, derivada: bool = False, oficial: bool = False) -> str:
                                                                                 
     try:
         datos=item.evaluate("""el=>({texto:el.innerText||'',atributos:Object.fromEntries(Array.from(el.attributes).filter(x=>x.name.startsWith('data-')).map(x=>[x.name,x.value])),links:Array.from(el.querySelectorAll('a[href]')).map(a=>({href:a.href||'',atributos:Object.fromEntries(Array.from(a.attributes).filter(x=>x.name.startsWith('data-')).map(x=>[x.name,x.value]))}))})""")
         texto = clean(datos.get('texto'))
     except Exception:
         return ''
-    if len(texto) < 20 or not re.search(r'asunto\s*:|notific|resoluci[oó]n|orden|esquela|carta|comunicaci[oó]n|coactiv|multa', texto, re.I):
+    if not texto or (not oficial and (len(texto) < 20 or not re.search(r'asunto\s*:|notific|resoluci[oó]n|orden|esquela|carta|comunicaci[oó]n|coactiv|multa', texto, re.I))):
         return ''
     contenido = re.sub(r'\b(?:no\s+le[ií]do|le[ií]do|revisado|no\s+revisado)\b', '', texto, flags=re.I)
     clave, _ = construir_identificador(contenido, 'Notificación SOL', parse_date(texto),datos.get('links'),datos.get('atributos'))
@@ -181,7 +181,9 @@ def buscar_por_identificador(page, identificador_externo: str):
                 for item in marco.locator(selector).all():
                     if not item.is_visible():
                         continue
-                    if obtener_clave(item, derivada) == identificador_externo:
+                    clave = (_identidad_fila_generica(item, derivada, oficial=True)
+                             if selector == '#listaMensajes > li' else obtener_clave(item, derivada))
+                    if clave == identificador_externo:
                         locales.append(item)
             except Exception:
                 continue
@@ -251,7 +253,7 @@ def obtener(page,solicitud:dict,directorio:str,id_trabajo:str,informar=None,tiem
     usar_clave_fuerte=not usar_identificador and bool(claves_fertes)
     coincidencias=[]
     paginas_vistas=set()
-    for _ in range(80):
+    for _ in range(max(80,min(400,int(os.getenv("ASESCON_SOL_MAX_PAGINAS","300"))))):
         if usar_identificador:
             coincidencias=buscar_por_identificador(page,identificador_externo)
         elif usar_clave_fuerte:
@@ -319,38 +321,41 @@ def obtener(page,solicitud:dict,directorio:str,id_trabajo:str,informar=None,tiem
             if clean(fecha.inner_text()) != fecha_fila:
                 continue
 
-            if adjuntos.count() == 1 and adjuntos.first.is_visible():
-                href = adjuntos.first.get_attribute('href')
-                panel = adjuntos.first.locator(
+            opciones = {}
+            for enlace_adjunto in adjuntos.all():
+                if not enlace_adjunto.is_visible():
+                    continue
+                href = enlace_adjunto.get_attribute('href')
+                panel = enlace_adjunto.locator(
                     'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " panel-body ")][1]'
                 )
-
-                if panel.count() != 1:
+                if not href or (not era_actual and href in anteriores) or panel.count() != 1:
                     continue
                 if asunto_fila.casefold() not in clean(panel.inner_text()).casefold():
                     continue
-                if not href or (not era_actual and href in anteriores):
-                    continue
-
                 url = urljoin(marco.url, href)
-
-                if not origen_oficial(url):
-                    break
-
-                destino = Path(directorio)
-                destino.mkdir(parents=True, exist_ok=True)
-
-                salida = destino / (
-                    'sol_' + re.sub(r'[^a-zA-Z0-9-]', '', id_trabajo) + '.pdf'
-                )
-
-                if descargar_pdf(page, url, salida, informar):
-                    return {
-                        'id_documento': int(solicitud['id_documento']),
-                        'archivo': str(salida)
-                    }
-
+                if origen_oficial(url):
+                    clave = hashlib.sha256(href.encode()).hexdigest()
+                    opciones[clave] = (url, clean(enlace_adjunto.inner_text()) or 'Adjunto')
+            if not opciones or len(opciones) != adjuntos.count():
+                continue
+            interactivo = solicitud.get('interactivo') is True
+            elegida = solicitud.get('adjunto')
+            if interactivo and len(opciones) > 1 and elegida not in opciones:
+                return {'id_documento': int(solicitud['id_documento']),
+                        'opciones': [{'clave': k, 'nombre': v[1]} for k, v in opciones.items()]}
+            if elegida and elegida not in opciones:
+                raise ErrorAccesoSol('SOL_ADJUNTO_CAMBIO', 'El adjunto seleccionado cambió.')
+            if not elegida and len(opciones) != 1:
                 break
+            url, nombre = opciones[elegida] if elegida else next(iter(opciones.values()))
+            destino = Path(directorio)
+            destino.mkdir(parents=True, exist_ok=True)
+            salida = destino / ('sol_' + re.sub(r'[^a-zA-Z0-9-]', '', id_trabajo) + '.pdf')
+            if descargar_pdf(page, url, salida, informar, permitir_zip=interactivo):
+                return {'id_documento': int(solicitud['id_documento']), 'archivo': str(salida),
+                        'nombre': nombre}
+            break
 
         raise ErrorAccesoSol(
             'SOL_ARCHIVO_NO_PDF',

@@ -27,6 +27,16 @@
       throw new Error('ASESCON recibió una respuesta no válida de ' + contexto + ' (HTTP ' + res.status + ').');
     }
     if (!res.ok || !json.ok) {
+      if (contexto === 'SIRE' &&
+          res.status === 500 &&
+          json.origen === 'sunat' &&
+          Number(json.http_sunat) === 500) {
+        throw pendiente(
+          'Sin datos confirmados por SUNAT. ' +
+          'El periodo podria no tener movimientos. ' +
+          'Se conservan los registros anteriores.'
+        );
+      }
       const codigo = json.codigo_sunat ? ' [' + json.codigo_sunat + ']' : '';
       const temporal = [429, 502, 503, 504].includes(res.status) ? ' (HTTP ' + res.status + ')' : '';
       if (String(json.codigo_sunat || '') === '42209') {

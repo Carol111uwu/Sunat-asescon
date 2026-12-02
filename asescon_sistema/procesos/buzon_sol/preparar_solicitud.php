@@ -21,11 +21,6 @@ $idTrabajo = (string)$solicitud['id_trabajo'];
 $idCliente = (int)$solicitud['id_cliente'];
 
 try {
-    if (!empty($solicitud['solo_adjuntos'])) {
-        $cola->fallar($idCliente, $idTrabajo, 'Precarga desactivada. Los PDF se descargan solamente bajo solicitud individual.');
-        $cola->limpiarTrabajo($idTrabajo);
-        exit(0);
-    }
 
     $stmt = $conexion->prepare('SELECT ruc FROM clientes WHERE id_cliente=? AND estado=\'ACTIVO\' LIMIT 1');
     if (!$stmt) {

@@ -10,9 +10,11 @@ if(asesconTienePermiso($conexion,'BUZON_SOL','ver') || asesconTienePermiso($cone
 <?php $pendientesSol=max(0,(int)($sinLeerTop??0)); ?>
 <button class="notification-top" id="abrirAvisosCasosSol" type="button" data-pendientes-sol="<?=$pendientesSol?>" title="Notificaciones SUNAT y casos" aria-label="Notificaciones SUNAT y casos" style="background:none;border:0;padding:0;cursor:pointer;text-decoration:none">🔔<span data-buzon-total-oculto hidden aria-hidden="true"><?=$pendientesSol+(int)$nuevosCasos?></span><span data-buzon-novedades-badge hidden aria-label="Nuevas notificaciones de buzones"></span></button>
 <dialog class="ventana-sol" id="avisosCasosSol" data-url="<?=htmlspecialchars(asesconUrl('api/buzones/notificaciones_casos_sol.php'))?>" data-casos="<?=htmlspecialchars(asesconUrl('vistas/buzones/mis_casos_sol.php'))?>" data-csrf="<?=htmlspecialchars(asesconCsrf('csrf_avisos_casos'))?>"><header><h2>Mis notificaciones</h2><button type="button" data-cerrar-avisos aria-label="Cerrar">×</button></header><div class="ventana-sol-acciones" style="margin:12px 0"><p style="margin:0">Buzón SOL: <strong><?=$pendientesSol?></strong> sin leer</p><a class="reference-btn primary" href="<?=htmlspecialchars(asesconUrl('vistas/buzones/buzon_sol_sunat.php'))?>">Abrir Buzón SOL</a></div><section class="buzon-novedades" data-buzon-novedades
+     <?php if(asesconEsPrincipal($conexion)): ?>data-apertura="<?=htmlspecialchars(asesconUrl('api/buzones/actualizar_portal.php'))?>"<?php endif; ?>
      data-url="<?=htmlspecialchars(asesconUrl('api/buzones/avisos_nuevos.php'))?>"
      data-csrf="<?=htmlspecialchars(asesconCsrf('csrf_novedades_buzones'))?>">
-<h3>Nuevas notificaciones SOL y SUNAFIL</h3>
+<h3>Notificaciones SOL y SUNAFIL</h3>
+<label>Mostrar <select data-alcance-avisos><option value="historial">Todas las notificaciones</option><option value="nuevas">Solo avisos nuevos</option></select></label>
 <p class="buzon-novedades-ayuda">Se actualizan periódicamente. Las notificaciones antiguas se conservan como historial.</p>
 <div data-buzon-novedades-lista role="status"></div></section>
 <h3>Mis avisos de casos</h3><p data-mensaje-avisos role="status"></p><div data-lista-avisos></div></dialog>

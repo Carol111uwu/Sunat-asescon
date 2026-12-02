@@ -33,7 +33,7 @@ $columnasFiscal=['Tipo de documento','Número de documento','Fecha de depósito'
 <td data-label="PDF / acción"><div class="buzon-acciones-sunafil">
 <button class="reference-btn" type="button" data-buzon-detalle="SUNAFIL" data-id-documento="<?=$idDocumento?>">Ver documento</button>
 <details class="buzon-mas-acciones"><summary class="reference-btn">Más acciones</summary><div class="buzon-mas-menu">
-<?php if($puedeConsultar||!empty($d['archivo'])):?><button class="reference-btn" type="button" data-pdf-sunafil="<?=$idDocumento?>" data-csrf="<?=$escBuzon($csrf)?>">PDF</button><small data-estado-pdf-sunafil="<?=$idDocumento?>" role="status"></small><?php endif;?>
+<?php if($puedeConsultar||!empty($d['archivo'])):?><?php $buzonPdf='SUNAFIL'; $idPdf=$idDocumento; require __DIR__.'/abrir_pdf.php'; ?><?php endif;?>
 <button class="reference-btn" type="button" data-buzon-detalle="SUNAFIL" data-accion-inicial="whatsapp" data-id-documento="<?=$idDocumento?>">WhatsApp Web</button>
 <?php if($puedeConsultar):?><a class="reference-btn" href="caso_sunafil.php?id_documento=<?=$idDocumento?>#correo-sunafil">Correo</a><?php endif;?>
 <a class="reference-btn" href="caso_sunafil.php?id_documento=<?=$idDocumento?>#seguimiento-sunafil">Seguimiento</a></div></details>

@@ -121,6 +121,7 @@ $xml .= '</row>';
                 $coord = $this->columnaExcel($i + 1) . $r;
                 $tipo = $tipos[$i] ?? 'text';
                 $valor = $fila[$i] ?? null;
+                if ($valor === null) continue;
                 if ($tipo === 'money') {
                     $xml .= $this->celdaNumero($coord, (float)$valor, 6);
                 } elseif ($tipo === 'int') {

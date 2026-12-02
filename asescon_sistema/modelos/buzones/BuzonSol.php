@@ -11,8 +11,7 @@ final class BuzonSol
     public function listar(string $filtro, string $estado = '', string $categoria = '', int $idCliente=0, string $desde='', string $hasta='', int $limite=50, int $offset=0, bool $clienteCompleto=false): array
     {
         $where = $this->condicionListado($filtro,$estado,$categoria,$idCliente,$desde,$hasta);
-        $limite=max(1,min(100,$limite));$offset=max(0,$offset);
-        $limiteSql=" LIMIT {$limite} OFFSET {$offset}"; // Evitar cargar miles de filas en una empresa.
+        $limiteSql = $limite === 0 ? '' : " LIMIT ".max(1,min(100,$limite))." OFFSET ".max(0,$offset);
         $existeCaso = false;
         try {$tablaCaso=$this->conexion->query("SHOW TABLES LIKE 'buzon_sol_casos'");$existeCaso=$tablaCaso && $tablaCaso->num_rows>0;}catch(Throwable){}
         $extraCaso=$existeCaso?',cs.estado AS estado_caso,cs.id_responsable AS id_responsable_caso':'';

@@ -177,6 +177,24 @@ document.addEventListener('DOMContentLoaded', () => {
       detener();
     }
   });
+  const urlTotal = new URL(location.href);
+  urlTotal.searchParams.set('total_bandeja','1');
+  let comprobando = false;
+  async function comprobarBandeja() {
+    if (comprobando || document.hidden || document.querySelector('dialog[open],details[open]')
+        || document.activeElement?.matches('input,textarea,select') || enviando) return;
+    comprobando = true;
+    try {
+      const respuesta = await fetch(urlTotal, {cache:'no-store',credentials:'same-origin'});
+      if (!respuesta.ok) return;
+      const datos = await respuesta.json();
+      if (Number.isInteger(datos.total) && datos.total !== Number(formulario.dataset.totalBandeja)
+          && !document.querySelector('dialog[open],details[open]')) location.reload();
+    } catch { /* Se vuelve a consultar en el siguiente intervalo. */ }
+    finally { comprobando = false; }
+  }
+  setInterval(comprobarBandeja, 20000);
+  document.addEventListener('visibilitychange', comprobarBandeja);
   const empresaVisible=Number(formulario.dataset.clienteVisible||cliente?.value||0);
   if(empresaVisible>0&&panel&&['PENDIENTE','PROCESANDO'].includes(ultimoEstado))vigilar(empresaVisible);
 });

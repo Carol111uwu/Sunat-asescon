@@ -7,10 +7,10 @@ const docker=readFileSync(new URL('../../docker/tareas.cron',import.meta.url),'u
 test('Rondas automáticas: medianoche, cola escalonada, sin consultar sesión web',()=>{
   const php=ver('procesos/buzones/planificar_rondas.php');
   assert.match(docker,/planificar_rondas\.php/);
-  assert.match(docker,/buzon_sunafil\/procesar_cola\.sh/);
+  assert.match(ver('../compose.yaml'),/buzon_sunafil\/procesar_cola\.sh/);
   assert.match(php,/America\/Lima/);
   assert.match(php,/getenv\('ASESCON_INTERVALO_BUZONES'\)/);
-  assert.match(php,/getenv\('ASESCON_BUZONES_POR_RONDA'\)/);
+  assert.doesNotMatch(php,/ASESCON_BUZONES_POR_RONDA/);
   assert.match(php,/\$fechaAnterior!==\$fecha/);
   assert.match(php,/\$enCurso/);
   assert.doesNotMatch(php, /asesconFiltroClientesSql/);
@@ -22,14 +22,11 @@ test('La sincronización histórica no restringe el año y reporta límites real
   assert.doesNotMatch(py,/range\(80\)/);
   assert.match(py,/SOL_PAGINACION_INCOMPLETA/);
 });
-test('Ambos buzones permiten saltar a cualquier empresa autorizada en Ver todas',()=>{
-  const nav=ver('vistas/buzones/componentes/navegador_empresas.php');
-  const js=ver('publico/js/buzones/navegador_empresas.js');
-  for(const vista of ['vistas/buzones/buzon_sol_sunat.php','vistas/buzones/buzon_sunafil.php'])
-    assert.match(ver(vista),/componentes\/navegador_empresas\.php/);
-  assert.match(nav,/clientes_disponibles/);
-  assert.match(js,/searchParams\.set\('empresa'/);
-  assert.match(js,/searchParams\.set\('id_cliente','0'\)/);
+test('Ambos buzones reúnen los clientes y permiten filtrar por empresa',()=>{
+  for(const ruta of ['vistas/buzones/buzon_sol_sunat.php','vistas/buzones/buzon_sunafil.php']) {
+    assert.doesNotMatch(ver(ruta),/componentes\/(navegador_empresas|paginacion_documentos)/);
+    assert.match(ver(ruta),/data-buzon-cliente/);
+  }
 });
 test('Avisos nuevos: primera lectura = historial, después sólo identificadores nuevos',()=>{
   const php=ver('servicios/buzones/RegistroNovedadesBuzones.php');

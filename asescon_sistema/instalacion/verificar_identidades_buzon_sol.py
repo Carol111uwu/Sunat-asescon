@@ -1,11 +1,11 @@
                                                                     
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'python'/'sunat'))
-from consultar_buzon_sol import identificador, read_inbox, desambiguar_notificaciones, identificador_desambiguado
+from consultar_buzon_sol import generic_records, identificador, read_inbox, desambiguar_notificaciones, identificador_desambiguado
 from obtener_pdf_sol import _identidad_fila_tabla, _identidad_fila_generica
 from acceso_sol import ErrorAccesoSol
 
@@ -44,7 +44,7 @@ class IdentidadesBuzonSol(unittest.TestCase):
         identidad,_=identificador('Mismo asunto','SUNAT','2026-10-29 01:02:03')
         filas=[{'identificador_externo':identidad,'clave_oficial':False,
                 'asunto':'Mismo asunto','fecha_recepcion':'2026-10-29 01:02:03'} for _ in range(2)]
-        with patch('consultar_buzon_sol._registros_pagina',return_value=filas), \
+        with patch('consultar_buzon_sol.rango_pager_sol',return_value=None), patch('consultar_buzon_sol._registros_pagina',return_value=filas), \
              patch('consultar_buzon_sol._total_visible',return_value=2), \
              patch('consultar_buzon_sol._siguiente_pagina',return_value=None):
             with self.assertRaises(ErrorAccesoSol):read_inbox(None)
@@ -78,7 +78,7 @@ class IdentidadesBuzonSol(unittest.TestCase):
                 'asunto':'Aviso coincidente','tipo_documento':'Notificación SOL',
                 'fecha_recepcion':'2026-10-30 08:00:00','observaciones':'Aviso número '+s}
                for s in ('A','B')]
-        with patch('consultar_buzon_sol._registros_pagina',return_value=filas), \
+        with patch('consultar_buzon_sol.rango_pager_sol',return_value=None), patch('consultar_buzon_sol._registros_pagina',return_value=filas), \
              patch('consultar_buzon_sol._total_visible',return_value=2), \
              patch('consultar_buzon_sol._siguiente_pagina',return_value=None):
             self.assertEqual(len(read_inbox(None)),2)
@@ -97,6 +97,17 @@ class IdentidadesBuzonSol(unittest.TestCase):
             'observaciones':'Aviso tributario | Notificación SOL | 30/10/2026 08:00 | Resolución 001'})
         self.assertEqual(_identidad_fila_tabla(fila,True),esperado)
         self.assertNotEqual(_identidad_fila_tabla(fila,True),base)
+
+    def test_asunto_corto_sin_palabras_clave_en_lista_oficial(self):
+        datos = {'texto': 'Pago 01/12/2026', 'atributos': {}, 'links': []}
+        marco = Mock()
+        marco.locator.return_value.evaluate_all.return_value = [datos]
+        registros = generic_records(None, '#listaMensajes > li', marco)
+        self.assertEqual(len(registros), 1)
+        fila = Mock()
+        fila.evaluate.return_value = datos
+        self.assertEqual(_identidad_fila_generica(fila, oficial=True),
+                         registros[0]['identificador_externo'])
 
     def test_descarga_tarjeta_con_id_desambiguado(self):
         class FilaTarjeta:

@@ -80,7 +80,7 @@ def _descargar_blob(page, url: str, destino: Path, informar=None) -> bool:
                 continue
     return False
 
-def descargar_pdf(page,url:str,destino:Path,informar=None)->bool:
+def descargar_pdf(page,url:str,destino:Path,informar=None,permitir_zip=False)->bool:
                                                                                  
     if url.startswith('blob:'):return _descargar_blob(page,url,destino,informar)
     if not origen_sunat(url):return False
@@ -102,7 +102,7 @@ def descargar_pdf(page,url:str,destino:Path,informar=None)->bool:
             if 'text/html' in tipo or 'application/json' in tipo:return False
             total=int(respuesta.headers.get('Content-Length','0') or '0')
             inicial=respuesta.read(65536)
-            if not inicial.startswith(b'%PDF-'):return False
+            if not inicial.startswith(b'%PDF-') and not (permitir_zip and inicial.startswith(b'PK\x03\x04')):return False
             descargados=len(inicial)
             with temporal.open('wb') as salida:
                 os.chmod(temporal,0o600)

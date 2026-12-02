@@ -192,8 +192,8 @@ def generic_records(page, selectores=None, marco=None)->list[dict[str,Any]]:
         except Exception: continue
         for item in textos:
             txt=clean(item.get('texto'))
-            if len(txt)<20: continue
-            if not re.search(r"asunto\s*:|notific|resoluci[oó]n|orden|esquela|carta|comunicaci[oó]n|coactiv|multa",txt,re.I):continue
+            if not txt: continue
+            if selectores != "#listaMensajes > li" and (len(txt) < 20 or not re.search(r"asunto\s*:|notific|resoluci[oó]n|orden|esquela|carta|comunicaci[oó]n|coactiv|multa",txt,re.I)):continue
             contenido=re.sub(r'\b(?:no\s+le[ií]do|le[ií]do|revisado|no\s+revisado)\b','',txt,flags=re.I)
             ident,oficial=identificador(contenido,'Notificación SOL',parse_date(txt),item.get('links'),item.get('atributos'))
             found.append({"identificador_externo":ident,"clave_oficial":oficial,"asunto":contenido[:255],"tipo_documento":"Notificación SOL","categoria":category(txt),"fecha_recepcion":parse_date(txt),"prioridad":"NORMAL","archivo":"","observaciones":txt})

@@ -9,9 +9,27 @@ final class LectorXmlImpresionSire
         if (!is_string($xml) || strlen($xml) > 5_000_000 || !class_exists(DOMDocument::class)) {
             return [];
         }
+
+        $estructuras = [
+            '01' => ['Invoice', 'InvoiceLine', 'InvoicedQuantity'],
+            '03' => ['Invoice', 'InvoiceLine', 'InvoicedQuantity'],
+            '07' => ['CreditNote', 'CreditNoteLine', 'CreditedQuantity'],
+            '08' => ['DebitNote', 'DebitNoteLine', 'DebitedQuantity'],
+        ];
+
+        $tipo = $clave['tipo_documento'] ?? '';
+        if (!isset($estructuras[$tipo])) return [];
+
+        [$raizEsperada, $tagLinea, $tagCantidad] = $estructuras[$tipo];
+
         $dom = new DOMDocument();
-        if (!@$dom->loadXML($xml, LIBXML_NONET) || $dom->doctype !== null || $dom->documentElement?->localName !== 'Invoice'
-            || $dom->documentElement?->namespaceURI !== 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2') {
+
+        if (!@$dom->loadXML($xml, LIBXML_NONET)
+            || $dom->doctype !== null
+            || $dom->documentElement?->localName !== $raizEsperada
+            || $dom->documentElement?->namespaceURI !==
+                'urn:oasis:names:specification:ubl:schema:xsd:' .
+                $raizEsperada . '-2') {
             return [];
         }
 
@@ -24,11 +42,16 @@ final class LectorXmlImpresionSire
         $cliente = 'a:AccountingCustomerParty/a:Party';
         $idParte = 'a:PartyIdentification/b:ID';
         $id = explode('-', $leer('b:ID', $raiz), 2);
-        if ($clave['tipo_documento'] !== '01' || $leer('b:InvoiceTypeCode', $raiz) !== '01'
-            || strtoupper($id[0]) !== $clave['serie'] || !isset($id[1])
-            || !ctype_digit($id[1]) || (ltrim($id[1], '0') ?: '0') !== $clave['numero']
+
+        if (($raizEsperada === 'Invoice' &&
+                $leer('b:InvoiceTypeCode', $raiz) !== $tipo)
+            || strtoupper($id[0]) !== $clave['serie']
+            || !isset($id[1])
+            || !ctype_digit($id[1])
+            || (ltrim($id[1], '0') ?: '0') !== $clave['numero']
             || $leer("$emisor/$idParte", $raiz) !== $clave['ruc_emisor']
-            || $receptor === '' || $leer("$cliente/$idParte", $raiz) !== $receptor) {
+            || $receptor === ''
+            || $leer("$cliente/$idParte", $raiz) !== $receptor) {
             return [];
         }
 
@@ -44,7 +67,10 @@ final class LectorXmlImpresionSire
             'descuentos' => 'AllowanceTotalAmount', 'cargos' => 'ChargeTotalAmount',
             'anticipo' => 'PrepaidAmount', 'redondeo' => 'PayableRoundingAmount', 'total' => 'PayableAmount',
         ] as $campo => $etiqueta) {
-            $importes[$campo] = $leer("a:LegalMonetaryTotal/b:$etiqueta", $raiz);
+            $totalTag = $tipo === '08'
+                ? 'RequestedMonetaryTotal'
+                : 'LegalMonetaryTotal';
+            $importes[$campo] = $leer("a:$totalTag/b:$etiqueta", $raiz);
         }
         $moneda = $leer('b:DocumentCurrencyCode', $raiz);
         // Los subtotales de otra moneda no deben mezclarse con la moneda del comprobante.
@@ -73,19 +99,64 @@ final class LectorXmlImpresionSire
                 $importes[$campo] = (string)((float)($importes[$campo] ?? 0) + (float)$monto);
             }
         }
-        $items = [];
-        foreach ($x->query('a:InvoiceLine', $raiz) as $linea) {
-            $descripcion = [];
-            foreach ($x->query('a:Item/b:Description', $linea) as $texto) {
-                $descripcion[] = trim($texto->textContent);
+
+        $sumar = static function (
+            string $ruta,
+            DOMNode $n
+        ) use ($x, $moneda): string {
+            $suma = 0.0;
+            $encontrado = false;
+
+            foreach ($x->query($ruta, $n) as $monto) {
+                $divisa = $monto instanceof DOMElement
+                    ? $monto->getAttribute('currencyID') : '';
+
+                if ($divisa !== '' && $divisa !== $moneda) continue;
+                $valor = trim($monto->textContent);
+
+                if (is_numeric($valor)) {
+                    $suma += (float)$valor;
+                    $encontrado = true;
+                }
             }
+
+            return $encontrado
+                ? rtrim(rtrim(sprintf('%.8F', $suma), '0'), '.')
+                : '';
+        };
+
+        $items = [];
+
+        foreach ($x->query("a:$tagLinea", $raiz) as $linea) {
+            $descripciones = [];
+
+            foreach ($x->query('a:Item/b:Description', $linea) as $texto) {
+                $descripciones[] = trim($texto->textContent);
+            }
+
+            $descripcion = implode(' ', $descripciones);
+
+            if ($descripcion === '') {
+                $descripcion = $leer('a:Item/b:Name', $linea);
+            }
+
+            $impuesto = 'a:TaxTotal/a:TaxSubtotal';
+
             $items[] = [
-                $leer('b:InvoicedQuantity', $linea), $leer('b:InvoicedQuantity/@unitCode', $linea),
+                $leer("b:$tagCantidad", $linea),
+                $leer("b:$tagCantidad/@unitCode", $linea),
                 $leer('a:Item/a:SellersItemIdentification/b:ID', $linea),
-                implode(' ', $descripcion), $leer('a:Price/b:PriceAmount', $linea),
-                $leer('a:TaxTotal/a:TaxSubtotal[a:TaxCategory/a:TaxScheme/b:ID="7152"]/b:TaxAmount', $linea),
+                $descripcion,
+                $leer('a:Price/b:PriceAmount', $linea),
+                $sumar($impuesto . '[a:TaxCategory/a:TaxScheme/b:ID="7152"]/b:TaxAmount', $linea),
+                $leer('b:LineExtensionAmount', $linea),
+                $leer('a:PricingReference/a:AlternativeConditionPrice[b:PriceTypeCode="01"]/b:PriceAmount', $linea),
+                $sumar($impuesto . '[a:TaxCategory/a:TaxScheme/b:ID="1000"]/b:TaxAmount', $linea),
+                $sumar('a:AllowanceCharge[b:ChargeIndicator="false" or b:ChargeIndicator="0"]/b:Amount', $linea),
+                $sumar('a:AllowanceCharge[b:ChargeIndicator="true" or b:ChargeIndicator="1"]/b:Amount', $linea),
             ];
         }
+
         $notas = [];
         foreach ($x->query('b:Note[not(@languageLocaleID="1000")]', $raiz) as $nota) {
             $notas[] = trim($nota->textContent);

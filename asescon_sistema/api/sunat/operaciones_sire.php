@@ -110,6 +110,8 @@ try {
         'ok' => false,
         'mensaje' => $e->getMessage(),
         'codigo_sunat' => $e->getCodigoSunat(),
+        'origen' => 'sunat',
+        'http_sunat' => $e->getHttpStatus(),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (InvalidArgumentException $e) {
     http_response_code(422);

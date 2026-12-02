@@ -370,7 +370,7 @@ final class RepositorioLecturaSire
                 'serie' => $registro['serie'],
                 'numero' => $registro['numero'],
             ]);
-            if ($clave['tipo_documento'] !== '01') return [];
+            if (!in_array($clave['tipo_documento'], ['01','03','07','08'], true)) return [];
             $referencia = (new ArchivoComprobante($this->conexion))->obtener($clave)['archivo_xml'] ?? '';
             if ($referencia === '') {
                 $referencia = (new ComprobanteSunat($this->conexion))->buscarArchivo(

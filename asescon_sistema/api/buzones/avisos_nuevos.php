@@ -13,6 +13,25 @@ if (!$puedeSol && !$puedeSunafil) {
     exit;
 }
 try {
+    if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET['historial'])) {
+        $cartera = asesconFiltroClientesSql($conexion, 'c');
+        $partes = [];
+        foreach (['SOL'=>'buzon_sol_sunat','SUNAFIL'=>'buzon_sunafil'] as $tipo=>$tabla) {
+            if (!asesconTienePermiso($conexion, 'BUZON_'.$tipo, 'ver')) continue;
+            $filtro = $cartera;
+            if ($tipo === 'SOL') {
+                require_once __DIR__.'/../../servicios/casos_sunat/AccesoCasosSol.php';
+                $filtro = AccesoCasosSol::filtro($conexion, $cartera);
+            }
+            $partes[] = "SELECT '$tipo' buzon,b.id_cliente,b.id_documento,b.asunto,
+                COALESCE(b.fecha_recepcion,b.fecha_documento) fecha,c.ruc,c.razon_social cliente
+                FROM $tabla b JOIN clientes c ON c.id_cliente=b.id_cliente
+                WHERE ($filtro) AND c.estado='ACTIVO'";
+        }
+        $consulta = $conexion->query(implode(' UNION ALL ', $partes).' ORDER BY fecha DESC,buzon,id_documento DESC');
+        echo json_encode(['ok'=>true,'historial'=>true,'disponible'=>true,'avisos'=>$consulta->fetch_all(MYSQLI_ASSOC)],JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
     $existe=$conexion->query("SHOW TABLES LIKE 'buzon_novedades'");
     if(!$existe || !$existe->num_rows) {
         echo json_encode(['ok'=>true,'disponible'=>false,'nuevas'=>0,'avisos'=>[]]);
@@ -50,7 +69,7 @@ try {
         WHERE n.buzon IN ($tipos) AND ($filtro) AND v.id_novedad IS NULL";
     $r=$conexion->query('SELECT COUNT(*) cantidad '.$base);
     $total=(int)($r->fetch_assoc()['cantidad']??0);
-    $r=$conexion->query('SELECT n.id_novedad,n.buzon,n.id_cliente,n.id_documento,n.detectada_en,c.ruc,c.razon_social '.$base.' ORDER BY n.id_novedad DESC LIMIT 30');
+    $r=$conexion->query('SELECT n.id_novedad,n.buzon,n.id_cliente,n.id_documento,n.detectada_en,c.ruc,c.razon_social '.$base.' ORDER BY n.detectada_en DESC,n.id_novedad DESC'.(empty($_GET['todos'])?' LIMIT 30':''));
     $avisos=[];
     while($fila=$r->fetch_assoc()){
         $avisos[]=[

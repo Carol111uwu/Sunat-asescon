@@ -9,7 +9,7 @@ final class ProgramadorBuzones
 {
     public function __construct(private mysqli $conexion) {}
 
-    public function todos(string $buzon): array
+    public function todos(string $buzon, bool $omitirRecientes = false): array
     {
         if (!in_array($buzon, ['SOL', 'SUNAFIL'], true)) {
             throw new InvalidArgumentException('Buzón no reconocido.');
@@ -32,6 +32,11 @@ final class ProgramadorBuzones
         while ($empresa = $consulta->fetch_assoc()) {
             $resultado['empresas']++;
             try {
+                if ($omitirRecientes) {
+                    $actual = $cola->obtenerEstadoCliente((int)$empresa['id_cliente']);
+                    $ultima = strtotime((string)($actual['solicitado_en'] ?? '')) ?: 0;
+                    if (empty($actual['id_documento']) && time() - $ultima < 300) continue;
+                }
                 $estado = $cola->solicitar((int)$empresa['id_cliente'], (int)($_SESSION['id_usuario'] ?? 0));
                 $resultado[!empty($estado['reutilizada']) ? 'en_curso' : 'programadas']++;
             } catch (Throwable $e) {

@@ -17,13 +17,10 @@ test('RCE y RVIE muestran periodos guardados de fechas anteriores',()=>{
 
 test('Buzón SOL permite navegar por empresas autorizadas y separa totales',()=>{
   const controlador=ver('controladores/buzones/ControladorBuzonSol.php');
-  assert.match(controlador,/\$clientesPaginados=\$idCliente===0\?\$clientes:/);
   assert.match(controlador,/cliente_en_vista_id/);
   const vista=ver('vistas/buzones/buzon_sol_sunat.php');
-  const navegador=ver('vistas/buzones/componentes/navegador_empresas.php');
-  assert.match(navegador,/aria-label="Empresa anterior"/);
-  assert.match(navegador,/aria-label="Empresa siguiente"/);
-  assert.match(vista,/Notificaciones de esta empresa/);
+  assert.doesNotMatch(vista,/componentes\/paginacion_documentos/);
+  assert.match(vista,/Notificaciones con estos filtros/);
   assert.match(vista,/Notificaciones globales/);
   assert.match(vista,/Ver todas/);
   assert.match(vista,/data-cliente-visible/);

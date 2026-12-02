@@ -108,10 +108,23 @@ final class ReporteComprobanteSirePdf
             $p .= $this->texto(42, $y, 'Detalle de productos no disponible para esta consulta.', 9);
             $y -= 18;
         }
-        foreach ($xml['items'] ?? [] as [$cantidad, $unidad, $codigo, $descripcion, $unitario, $icbper]) {
+
+        foreach ($xml['items'] ?? [] as $item) {
+            [
+                $cantidad, $unidad, $codigo, $descripcion,
+                $unitario, $icbper, $subtotal, $precio,
+                $igv, $descuento, $cargos
+            ] = array_pad($item, 11, '');
+
             $columnas = [
-                [91, 48, $cantidad, 'R'], [103, 62, $unidad, 'L'], [170, 61, $codigo, 'L'],
-                [236, 176, $descripcion ?: '—', 'L'], [501, 82, $unitario, 'R'], [551, 45, $icbper, 'R'],
+                [76, 36, $cantidad, 'R'],
+                [85, 38, $unidad, 'L'],
+                [126, 62, $codigo, 'L'],
+                [194, 150, $descripcion ?: '—', 'L'],
+                [410, 60, $unitario, 'R'],
+                [459, 42, $igv, 'R'],
+                [501, 38, $icbper, 'R'],
+                [554, 50, $subtotal, 'R'],
             ];
             $lineas = array_map(fn(array $c): array => $this->lineas($c[2], $c[1], 8), $columnas);
             $alto = max(array_map('count', $lineas));
@@ -189,8 +202,9 @@ final class ReporteComprobanteSirePdf
     private function cabeceraDetalle(int $y): string
     {
         $p = '36 ' . ($y - 20) . " 523 20 re S\n";
-        foreach ([66 => 'Cantidad', 128 => 'Unidad Medida', 199 => 'Código', 323 => 'Descripción',
-                  458 => 'Valor Unitario', 534 => 'ICBPER'] as $x => $nombre) {
+        foreach ([56 => 'Cant.', 103 => 'Unidad', 155 => 'Código',
+                  265 => 'Descripción', 380 => 'V. unitario',
+                  438 => 'IGV', 480 => 'ICBPER', 528 => 'Subtotal'] as $x => $nombre) {
             $p .= $this->texto($x, $y - 13, $nombre, 8, true, 'C');
         }
         return $p;

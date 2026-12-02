@@ -35,6 +35,7 @@ final class ControladorBuzonSunafil
 
         $m = new BuzonSunafil($this->conexion);
         $f = asesconFiltroClientesSql($this->conexion, 'c');
+        $f = "({$f}) AND c.estado='ACTIVO'";
         $clientes = [];
         $r = $this->conexion->query("SELECT c.id_cliente,c.ruc,c.razon_social FROM clientes c WHERE {$f} AND c.estado='ACTIVO' ORDER BY c.razon_social,c.id_cliente");
         if ($r) {
@@ -62,46 +63,26 @@ final class ControladorBuzonSunafil
             $f.=" AND b.categoria='".$this->conexion->real_escape_string($categoria)."'";
         }
         $total=$m->contarFiltrados($f,$estado,$idCliente,$tipo,$desde,$hasta);
-        $clientesPaginados=$idCliente===0?$clientes:[];
-        $paginas=$idCliente===0?max(1,count($clientesPaginados)):($categoria==='FISCALIZACION'?1:max(1,(int)ceil($total/100)));
-        $pagina=max(1,min($pagina,$paginas));
-        if ($idCliente === 0 && $empresa > 0) {
-            $indiceEmpresa = array_search($empresa, array_map('intval', array_column($clientesPaginados, 'id_cliente')), true);
-            if ($indiceEmpresa !== false) $pagina = $indiceEmpresa + 1;
-        }
-        $clientePagina=$idCliente===0?($clientesPaginados[$pagina-1]??null):null;
-        $clienteListado=$idCliente>0?$idCliente:(int)($clientePagina['id_cliente']??0);
-        if ($idCliente === 0 && $clienteListado > 0 && isset($cola)) {
-            try {
-                $sincronizacion = $cola->obtenerEstadoCliente($clienteListado);
-                $detalleCola = EstadoCronBuzon::detalleCola($cola->directorioBase(), $sincronizacion);
-            } catch (Throwable $e) {
-                error_log('Buzón SUNAFIL empresa visible: '.get_class($e));
-            }
-        }
         $ultimaConsultaExitosa=null;
-        if($clienteListado>0){
+        if($idCliente>0){
             try{
                 require_once __DIR__.'/../../servicios/buzones/RegistroNovedadesBuzones.php';
                 $ultimaConsultaExitosa=(new RegistroNovedadesBuzones($this->conexion))
-                    ->ultimaConsultaExitosa('SUNAFIL',$clienteListado);
+                    ->ultimaConsultaExitosa('SUNAFIL',$idCliente);
             }catch(Throwable $e){error_log('Última consulta buzón: '.get_class($e));}
         }
-        $totalEmpresa=$clienteListado>0?$m->contarFiltrados($f,$estado,$clienteListado,$tipo,$desde,$hasta):0;
-        $paginasDocumentos=$categoria==='FISCALIZACION'?1:max(1,(int)ceil($totalEmpresa/100));
-        $paginaDocumentos=$idCliente===0?max(1,min($paginaDocumentos,$paginasDocumentos)):$pagina;
         return [
-            'filas' => $clienteListado>0?$m->listar($f,$estado,$clienteListado,$tipo,$desde,$hasta,$categoria==='FISCALIZACION'?0:100,($paginaDocumentos-1)*100):[],
-            'total_filtrado'=>$total,'pagina_actual'=>$pagina,'total_paginas'=>$paginas,
-            'cliente_pagina'=>$clientePagina,
-            'pagina_documentos'=>$paginaDocumentos,
-            'paginas_documentos'=>$paginasDocumentos,
+            'filas' => $m->listar($f,$estado,$idCliente,$tipo,$desde,$hasta,0),
+            'total_filtrado' => $total,
+            'total_empresa' => $total,
+            'cliente_en_vista_id' => $idCliente,
+            'cliente_en_vista' => array_column($clientes, null, 'id_cliente')[$idCliente] ?? null,
+            'ultima_consulta_exitosa' => $ultimaConsultaExitosa,
             'tipos_disponibles'=>$m->tiposDisponibles($f),
             'resumen' => $resumen,
             'clientes_disponibles' => $clientes,
             'sincronizacion' => $sincronizacion,
             'estado_cron' => $cron,
-            'ultima_consulta_exitosa'=>$ultimaConsultaExitosa,
             'detalle_cola' => $detalleCola,
         ];
     }

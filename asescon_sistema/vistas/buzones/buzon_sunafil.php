@@ -16,10 +16,19 @@ $categoria=(string)($_GET['categoria']??'');
 if(!array_key_exists($categoria,$categorias))$categoria='';
 if($categoria==='FISCALIZACION'){$estado=$tipo=$desde=$hasta='';}
 $controladorSunafil = new ControladorBuzonSunafil($conexion);
+if (isset($_GET['total_bandeja'])) {
+    $f = '(' . asesconFiltroClientesSql($conexion,'c') . ") AND c.estado='ACTIVO'";
+    if ($categoria !== '') $f .= " AND b.categoria='".$conexion->real_escape_string($categoria)."'";
+    $total = (new BuzonSunafil($conexion))->contarFiltrados($f,$estado,$idCliente,$tipo,$desde,$hasta);
+    header('Cache-Control: private, no-store');
+    header('Content-Type: application/json');
+    echo json_encode(['total'=>$total]);
+    exit;
+}
 $datos=$controladorSunafil->datos($estado,$idCliente,$tipo,$desde,$hasta,$pagina,$categoria,max(0,(int)($_GET['empresa']??0)),max(1,(int)($_GET['pagina_documentos']??1)));
 $casosAsignados = $controladorSunafil->casosVisibles();
 extract($datos);
-$empresaGuardada = $idCliente === 0 ? (int)($cliente_pagina['id_cliente'] ?? 0) : 0;
+$empresaGuardada = 0;
 $parametrosGuardados = ['id_cliente'=>$idCliente, 'empresa'=>$empresaGuardada, 'categoria'=>$categoria,
     'estado'=>$estado, 'desde'=>$desde, 'hasta'=>$hasta];
 $parametrosGuardados['tipo'] = $tipo;
@@ -52,7 +61,7 @@ $bandejaVaciaConfirmada = $ultima_consulta_exitosa && ($estado==='' && $categori
     && empty($sincronizacion['consulta_parcial']) && ($sincronizacion['total'] ?? null) === 0;
 $mensajeVacioBuzon = $bandejaVaciaConfirmada
     ? 'La última consulta completa confirmó que la bandeja estaba vacía.'
-    : 'No hay documentos guardados para esta empresa y filtros.';
+    : 'No hay documentos guardados con los filtros seleccionados.';
 ?>
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -70,13 +79,13 @@ $mensajeVacioBuzon = $bandejaVaciaConfirmada
 <main class="main-content"><?php require __DIR__.'/../componentes/barra_superior.php';?>
 <section class="content buzon-renovado">
 <div class="page-header"><div><h1>✉ Buzón SUNAFIL</h1><p>Consulta la casilla de empleadores y controla los requerimientos guardados.</p></div>
-<div class="reference-head-actions"><a class="reference-btn" href="?<?=$escBuzon(http_build_query(array_replace($parametrosGuardados,['id_cliente'=>0,'empresa'=>$idCliente ?: $empresaGuardada])))?>">Ver todas</a><button type="button" class="reference-btn" data-refresh>Actualizar lista</button><button type="button" class="reference-btn" id="exportarBuzonSunafilCsv">Exportar esta página (CSV)</button><?php if ((int)($idCliente ?: ($cliente_pagina['id_cliente'] ?? 0)) > 0): ?><a class="reference-btn" href="../../api/buzones/exportar_excel.php?<?=htmlspecialchars(http_build_query(['buzon'=>'SUNAFIL','categoria'=>$categoria,'id_cliente'=>(int)($idCliente ?: ($cliente_pagina['id_cliente'] ?? 0)),'tipo'=>$tipo,'estado'=>$estado,'desde'=>$desde,'hasta'=>$hasta]), ENT_QUOTES)?>">Excel de esta empresa (hasta 100 filas)</a><?php endif; ?></div></div>
+<div class="reference-head-actions"><a class="reference-btn" href="?<?=$escBuzon(http_build_query(array_replace($parametrosGuardados,['id_cliente'=>0,'empresa'=>$idCliente ?: $empresaGuardada])))?>">Ver todas</a><button type="button" class="reference-btn" data-refresh>Actualizar lista</button><button type="button" class="reference-btn" id="exportarBuzonSunafilCsv">Exportar lista (CSV)</button><?php if ((int)($idCliente ?: ($cliente_pagina['id_cliente'] ?? 0)) > 0): ?><a class="reference-btn" href="../../api/buzones/exportar_excel.php?<?=htmlspecialchars(http_build_query(['buzon'=>'SUNAFIL','categoria'=>$categoria,'id_cliente'=>(int)($idCliente ?: ($cliente_pagina['id_cliente'] ?? 0)),'tipo'=>$tipo,'estado'=>$estado,'desde'=>$desde,'hasta'=>$hasta]), ENT_QUOTES)?>">Excel de esta empresa (hasta 100 filas)</a><?php endif; ?></div></div>
 
-<?php $buzonCodigo='SUNAFIL'; require __DIR__.'/componentes/navegador_empresas.php'; ?>
+
 <section class="reference-panel buzon-comando" aria-labelledby="tituloConsultarSunafil">
   <div class="buzon-comando-intro"><span class="buzon-kicker">CONSULTA OFICIAL · SUNAFIL</span><h2 id="tituloConsultarSunafil">Consultar casilla SUNAFIL</h2>
   <p>Selecciona una empresa. “Todos los clientes” programa solo SUNAFIL; no consulta Buzón SOL. Se utiliza Clave SOL registrada y el proceso se ejecuta en segundo plano.</p></div>
-  <form class="buzon-comando-form" method="post" action="../../controladores/buzones/ControladorBuzonSunafil.php" data-consulta-permitida="<?=$puedeConsultar?'1':'0'?>" data-buzon-consulta="SUNAFIL" data-url-estado="<?=$escBuzon(asesconUrl('api/buzones/estado_consulta_sunafil.php'))?>" data-cliente-visible="<?=$idCliente ?: $empresaGuardada?>" data-todos-permitidos="<?=$puedeTodos?'1':'0'?>">
+  <form class="buzon-comando-form" method="post" action="../../controladores/buzones/ControladorBuzonSunafil.php" data-consulta-permitida="<?=$puedeConsultar?'1':'0'?>" data-total-bandeja="<?=(int)$total_filtrado?>" data-buzon-consulta="SUNAFIL" data-url-estado="<?=$escBuzon(asesconUrl('api/buzones/estado_consulta_sunafil.php'))?>" data-cliente-visible="<?=$idCliente ?: $empresaGuardada?>" data-todos-permitidos="<?=$puedeTodos?'1':'0'?>">
     <input type="hidden" name="csrf_token" value="<?=$escBuzon($csrf)?>"><input type="hidden" name="accion" value="sincronizar"><input type="hidden" name="alcance" value="todos">
     <label class="reference-field" for="buzonSunafilCliente">Empresa a consultar<select id="buzonSunafilCliente" name="id_cliente" data-buzon-cliente><option value="0">Todas las empresas<?php if(!$puedeTodos):?> (solo visualización)<?php endif;?></option><?php foreach($clientes as $id=>$c):?><option value="<?=$id?>" <?=$idCliente===$id?'selected':''?>><?=$escBuzon($c['razon_social'].' · RUC '.$c['ruc'])?></option><?php endforeach;?></select></label>
     <button type="submit" class="reference-btn primary buzon-boton-consultar" <?=!$puedeConsultar||($idCliente===0&&!$puedeTodos)||($idCliente>0&&$syncActivo)?'disabled':''?>><?=$idCliente>0&&$syncActivo?'Consultando…':($idCliente===0?'Consultar todos en SUNAFIL':'Consultar en el portal')?></button>
@@ -130,7 +139,7 @@ $mensajeVacioBuzon = $bandejaVaciaConfirmada
 <?php endif;?>
 
 <?php if($categoria==='FISCALIZACION'):require __DIR__.'/componentes/fiscalizacion.php';else:?>
-<section class="reference-panel buzon-tabla-panel"><div class="reference-table-title"><div><h2>Requerimientos</h2><p><?=(int)$total_filtrado?> resultado(s) en total · <?php if($idCliente===0 && $cliente_pagina!==null):?>Empresa <?=(int)$pagina_actual?> de <?=(int)$total_paginas?>: <?=$escBuzon($cliente_pagina['razon_social'])?> · <?=count($filas)?> requerimientos completos de esta empresa<?php else:?>Cliente seleccionado · <?=(int)$pagina_actual?> de <?=(int)$total_paginas?><?php endif;?></p></div></div>
+<section class="reference-panel buzon-tabla-panel"><div class="reference-table-title"><div><h2>Requerimientos</h2><p><?=(int)$total_filtrado?> resultado(s)</p></div></div>
 <h3 class="reference-section-title"><?=$escBuzon($categorias[$categoria])?></h3>
 <div class="table-container"><table id="tablaSunafil" class="buzon-tabla-simple"><thead><tr><th>Estado</th><?php if($categoria===''):?><th>Origen</th><?php endif;?><th>Cliente</th><?php if($esGeneral):?><th>F. notificación</th><th>Asunto</th><th>Registro</th><th>Plazo / prioridad</th><th>F. límite</th><?php else:foreach($columnasOficiales as $col):?><th><?=$escBuzon($col)?></th><?php endforeach;endif;?><th>PDF / acción</th></tr></thead><tbody>
 <?php if($filas===[]):?><tr><td colspan="<?=$numColumnas?>"><div class="reference-empty"><?=$escBuzon($mensajeVacioBuzon)?></div></td></tr>
@@ -155,8 +164,7 @@ $mensajeVacioBuzon = $bandejaVaciaConfirmada
     <div class="buzon-barra-acciones" role="group" aria-label="Acciones del requerimiento">
       <button type="button" class="buzon-icono" data-buzon-detalle="SUNAFIL" data-id-documento="<?= $idDocumento ?>" <?= etiquetaAccionBuzon('Ver documento') ?>><?= iconoAccionBuzonSol('ver') ?></button>
       <?php if ($puedeConsultar || !empty($d['archivo'])): ?>
-      <button class="buzon-icono" type="button" data-pdf-sunafil="<?= $idDocumento ?>" data-csrf="<?= $escBuzon($csrf) ?>" <?= etiquetaAccionBuzon('Descargar PDF') ?>><?= iconoAccionBuzonSol('descargar') ?></button>
-      <small data-estado-pdf-sunafil="<?= $idDocumento ?>" role="status"></small>
+      <?php $buzonPdf='SUNAFIL'; $idPdf=$idDocumento; require __DIR__.'/componentes/abrir_pdf.php'; ?>
       <?php endif; ?>
 
       <a class="buzon-icono" href="caso_sunafil.php?id_documento=<?= $idDocumento ?>#seguimiento-sunafil" <?= etiquetaAccionBuzon($puedeTodos ? 'Asignar y seguir' : 'Ver seguimiento') ?>><?= iconoAccionBuzonSol($puedeTodos ? 'asignar' : 'seguimiento') ?></a>
@@ -175,7 +183,7 @@ $mensajeVacioBuzon = $bandejaVaciaConfirmada
 </tr>
 <?php endforeach;endif;?></tbody></table></div>
 <?php endif;?>
-<?php require __DIR__.'/componentes/paginacion_documentos.php'; ?><?php if($categoria!=='FISCALIZACION'):?></section><?php endif;?>
+<?php if($categoria!=='FISCALIZACION'):?></section><?php endif;?>
 <?php $buzonCodigo='SUNAFIL';require __DIR__.'/componentes/detalle_documento.php';?>
 <footer>© <?= (int)(new DateTimeImmutable('now', new DateTimeZone('America/Lima')))->format('Y') ?> ASESCON - Todos los derechos reservados.</footer></section></main></div>
 <script src="../../publico/js/navegacion/menu_lateral.js"></script>
@@ -183,7 +191,7 @@ $mensajeVacioBuzon = $bandejaVaciaConfirmada
 <script src="../../publico/js/navegacion/menu_movil.js"></script>
 <script src="../../publico/js/interfaz/componentes_interfaz.js?v=20260915_3"></script>
 <link rel="stylesheet" href="<?=htmlspecialchars(asesconUrl('publico/css/modulos/buzon_navegador.css'))?>?v=<?=(int)@filemtime(__DIR__.'/../../publico/css/modulos/buzon_navegador.css')?>">
-<script defer src="<?=htmlspecialchars(asesconUrl('publico/js/buzones/navegador_empresas.js'))?>?v=<?=(int)@filemtime(__DIR__.'/../../publico/js/buzones/navegador_empresas.js')?>"></script>
+
 <script defer src="<?=htmlspecialchars(asesconRecurso('publico/js/buzones/consulta_unificada.js'))?>"></script>
 <script defer src="../../publico/js/buzones/exportar_notificaciones_sunafil.js?v=20261102_1"></script>
 <script src="../../publico/js/interfaz/tablas_adaptables.js?v=<?=(int)@filemtime(__DIR__.'/../../publico/js/interfaz/tablas_adaptables.js')?>"></script>
