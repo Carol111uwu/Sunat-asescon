@@ -13,7 +13,7 @@ final class ControladorExportacionSire
     {
     }
 
-    public function generar(array $entrada): array
+    public function generar(array $entrada, bool $soloDatos = false): array
     {
         $libro = strtoupper(trim((string)($entrada['libro'] ?? '')));
         if (!in_array($libro, ['RVIE','RCE'], true)) throw new InvalidArgumentException('Libro SIRE inválido.');
@@ -35,7 +35,7 @@ final class ControladorExportacionSire
         $anio = PeriodosSire::anio($periodo);
         $filtroClientes = $global ? asesconFiltroClientesSql($this->conexion, 'c') : '';
         $detalles = [];
-        if (!$global) {
+        if (!$global && $modo !== 'original') {
             $detalles = $esAnual
                 ? $repo->obtenerDetallesAnuales($libro, $idCliente, $anio, true)
                 : $repo->obtenerDetallesNormalizados($libro, $idCliente, $periodo);
@@ -75,6 +75,7 @@ final class ControladorExportacionSire
             if(!$rutas)throw new DomainException('El TXT/CSV original de este mes no está guardado. Vuelve a descargar la propuesta SIRE; el Excel de detalle resumido sigue disponible.');
             $filas=[];$cabeceras=null;
             foreach($rutas as $ruta){$tabla=(new LectorDetalleSireCompleto())->leer($ruta);if($cabeceras!==null&&$cabeceras!==$tabla['cabeceras'])throw new DomainException('Los originales contienen formatos distintos. Revisa los TXT por separado.');$cabeceras=$tabla['cabeceras'];$filas=array_merge($filas,$tabla['filas']);if(count($filas)>20000)throw new DomainException('El original supera 20000 registros.');}
+            if ($soloDatos) return ['titulo'=>$libro.' - Original','subtitulo'=>(string)$cliente['ruc'].' · '.$periodo,'cabeceras'=>$cabeceras,'filas'=>$filas,'tipos'=>array_fill(0,count($cabeceras),'text'),'hoja'=>$libro.' Original','nombre'=>'ASESCON_'.$libro.'_original_'.$periodo.'.xlsx'];
             $bytes=(new ExportadorExcelSire())->crear($libro.' — Propuesta original completa',(string)$cliente['ruc'].' · '.$periodo.' · Sin filtro de emisiones; se conservan todas las columnas y valores',$cabeceras,$filas,array_fill(0,count($cabeceras),'text'),$libro.' Original');
             return ['nombre'=>'ASESCON_'.$libro.'_original_'.$periodo.'.xlsx','contenido'=>$bytes];
         }

@@ -133,7 +133,7 @@ $urlSeccion=static function(string $nombre,int $p=1)use($idCliente,$anio,$mes,$d
     <div class="table-container sunat-card-table-container"><table class="sunat-responsive-cards spot-table" id="tablaDetracciones">
      <thead><tr><th>Cliente</th><th>Período</th><th>Constancia</th><th>Fecha depósito</th><th>Monto</th><th>Documento</th><th>Estado</th></tr></thead>
      <tbody>
-      <?php if(!$filas):?><tr><td colspan="7"><div class="reference-empty"><strong>No hay constancias importadas para esta selección.</strong><p>Esto no acredita que SUNAT esté vacío. Aún falta integrar la consulta SPOT en vivo; puedes incorporar archivos oficiales que ya tengas.</p></div></td></tr>
+      <?php if(!$filas):?><tr><td colspan="7"><div class="reference-empty"><strong>No hay constancias importadas para esta selección.</strong><p>Puedes importar las constancias de SUNAT.</p></div></td></tr>
       <?php else:foreach($filas as $fila):?>
        <tr><td data-label="Cliente"><strong><?=$h($fila['razon_social'])?></strong><small><?=$h($fila['ruc'])?></small></td>
         <td data-label="Período"><?=$h(substr((string)$fila['periodo'],4,2).'/'.substr((string)$fila['periodo'],0,4))?></td>
@@ -169,7 +169,7 @@ $urlSeccion=static function(string $nombre,int $p=1)use($idCliente,$anio,$mes,$d
       <?php if($limitado):?><p class="notice">Hay más de 500 comprobantes. Para preparar el resto, selecciona otro mes y exporta sus borradores por partes.</p><?php endif;?>
       <div class="table-container"><table class="spot-table spot-candidate-table" id="spotCandidatos">
        <thead><tr><th>Elegir</th><th>Período</th><th>Emisión</th><th>Comprobante</th><th>Proveedor</th><th>Total CPE</th></tr></thead><tbody>
-        <?php if(!$candidatos):?><tr><td colspan="6"><div class="reference-empty">No hay comprobantes RCE procesados para este cliente y período. No se puede inferir nada sobre detracciones pendientes.</div></td></tr><?php endif;?>
+        <?php if(!$candidatos):?><tr><td colspan="6"><div class="reference-empty">No hay compras registradas en este período.</div></td></tr><?php endif;?>
         <?php foreach($candidatos as $i=>$c):?>
         <tr><td><input type="checkbox" class="spot-pick" aria-label="Seleccionar comprobante <?=$i+1?>" data-registro="<?=$h(json_encode($c,JSON_UNESCAPED_UNICODE|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_TAG|JSON_HEX_AMP))?>"></td>
         <td><?=$h($c['periodo'])?></td><td><?=$h($c['fecha_emision']?:'—')?></td>
@@ -179,7 +179,7 @@ $urlSeccion=static function(string $nombre,int $p=1)use($idCliente,$anio,$mes,$d
         <?php endforeach;?>
        </tbody></table></div>
     <?php endif;?>
-    <p class="spot-footnote">Esta sección permanece dentro de ASESCON: no inicia depósitos ni envía dinero. La presentación y autorización del pago requieren una integración específica y aprobación del responsable.</p>
+    <p class="spot-footnote">Preparación de depósitos · Sin envío de pagos.</p>
    </section>
   <?php elseif($seccion==='otras'):?>
    <section class="reference-panel"><h2>Otras consultas SUNAT SPOT</h2><p class="spot-paragraph">En los videos aparecen estas opciones oficiales. Se mantienen diferenciadas de constancias y pagos para no confundir resultados.</p>
@@ -188,12 +188,12 @@ $urlSeccion=static function(string $nombre,int $p=1)use($idCliente,$anio,$mes,$d
     <article><h3>Ingreso como recaudación</h3><p>Comprueba, en SUNAT SOL, las situaciones en las que los fondos ingresan como recaudación.</p></article>
     <article><h3>Consulta de imputaciones</h3><p>Revisa la aplicación de montos conforme a los registros oficiales de SUNAT.</p></article>
    </div>
-   <p class="spot-footnote">Estas consultas todavía no cuentan con un conector SPOT probado. No se muestran resultados supuestos ni se envía al usuario fuera de ASESCON.</p></section>
+   <p class="spot-footnote">Consulta SPOT no disponible.</p></section>
   <?php else:?>
    <section class="reference-panel"><h2>Liberación de fondos · Formulario Virtual 1697</h2>
    <p class="spot-paragraph">El formulario 1697 aparece en el portal oficial. ASESCON puede ayudarte a identificar el trámite, pero no debe solicitar la liberación automáticamente: requiere cumplir condiciones legales y autorizar la presentación en SUNAT.</p>
-   <div class="spot-warning">No mostramos saldos del Banco de la Nación. ASESCON no tiene acceso a esa entidad y no puede determinar fondos disponibles ni aprobaciones.</div>
-   <p class="spot-footnote">ASESCON no solicita fondos ni presenta el formulario por sí solo. La solicitud se habilitará únicamente cuando se integre un flujo oficial y una aprobación explícita.</p>
+   <div class="spot-warning">Saldo del Banco de la Nación no disponible.</div>
+   <p class="spot-footnote">Envío de solicitudes no disponible.</p>
    </section>
   <?php endif;?>
   <footer>© <?=$ahora->format('Y')?> ASESCON · Información sujeta a verificación oficial.</footer>

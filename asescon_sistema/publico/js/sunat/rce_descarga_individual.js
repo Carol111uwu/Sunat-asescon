@@ -35,16 +35,9 @@ function iniciar() {
     let correctas = 0, errores = 0;
     for (let i = 0; i < urls.length; i++) {
       try {
-        const respuesta = await fetch(urls[i], {credentials: 'same-origin', cache: 'no-store'});
-        if (!respuesta.ok || !(respuesta.headers.get('Content-Type') || '').toLowerCase().includes('application/pdf')) {
-          throw new Error(`HTTP ${respuesta.status}`);
-        }
-        const archivo = await respuesta.blob();
-        if (!archivo.size) throw new Error('Archivo vacío');
-        const url = URL.createObjectURL(archivo);
-        const enlace = document.createElement('a');
-        enlace.href = url;
-        enlace.download = nombreArchivo(respuesta, urls[i]);
+        const archivo=await window.AsesconVisorArchivos.prepararPdfLote([urls[i]]);
+        const url=URL.createObjectURL(archivo);
+        const enlace=document.createElement('a');enlace.href=url;enlace.download=archivo.name;
         enlace.hidden = true;
         document.body.append(enlace);
         enlace.click();

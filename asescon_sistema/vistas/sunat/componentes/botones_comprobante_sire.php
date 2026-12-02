@@ -1,6 +1,7 @@
 <td><div class="rce-fila-acciones" data-sire-pdf-url="<?= $h($comprobanteUrl) ?>">
   <a class="rce-icono-accion" href="<?= $h($comprobanteUrl . '&vista=previa') ?>" target="_blank" rel="noopener" title="Ver PDF" aria-label="Ver PDF"><?= $iconoRce('ver') ?></a>
   <a class="rce-icono-accion" href="<?= $h($comprobanteUrl) ?>" title="Descargar PDF" aria-label="Descargar PDF"><?= $iconoRce('pdf') ?></a>
+  <a class="rce-icono-accion" data-sire-visor="excel" href="<?= $h($comprobanteUrl . '&formato=xlsx') ?>" title="Ver Excel" aria-label="Ver Excel"><?= $iconoRce('ver') ?></a>
   <a class="rce-icono-accion" href="<?= $h($comprobanteUrl . '&formato=xlsx') ?>" title="Descargar Excel" aria-label="Descargar Excel"><?= $iconoRce('excel') ?></a>
   <?php if ($puedeEnviarCorreo): ?>
     <button type="button" class="rce-icono-accion" data-rce-correo data-rce-url="<?= $h($comprobanteUrl) ?>" data-rce-numero="<?= $h($numeroFila) ?>" title="Enviar PDF por correo" aria-label="Enviar PDF por correo"><?= $iconoRce('correo') ?></button>

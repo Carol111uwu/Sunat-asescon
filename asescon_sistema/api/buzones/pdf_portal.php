@@ -32,6 +32,7 @@ try {
     $archivos = new ServicioArchivosPrivados();
     $nombre = strtolower($buzon).'_'.$id.'.pdf';
     if ($ruta = $archivos->resolver((string)$doc['archivo'], $buzon)) {
+        if(str_starts_with((string)file_get_contents($ruta,false,null,0,4),"PK\x03\x04")){require_once __DIR__.'/../../servicios/archivos/DocumentosSinZip.php';header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true]+DocumentosSinZip::leer($ruta),JSON_THROW_ON_ERROR);exit;}
         $archivos->servir($ruta, false, $nombre);
     }
     asesconExigirPermiso($conexion, $permiso, 'editar');
@@ -107,9 +108,8 @@ try {
     if ($archivo !== $esperada || realpath($archivo) !== $esperada) errorPdfPortal(502, 'Archivo no disponible.');
     $cabecera = file_get_contents($archivo, false, null, 0, 5);
     if ($buzon === 'SOL' && str_starts_with((string)$cabecera, "PK\x03\x04")) {
-        $zip = $tmp.'/adjunto.zip';
-        if (!rename($esperada, $zip)) throw new RuntimeException('Archivo no disponible.');
-        $archivos->servir($zip, true, 'sol_'.$id.'.zip');
+        require_once __DIR__.'/../../servicios/archivos/DocumentosSinZip.php';
+        $r=DocumentosSinZip::leer($esperada);header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true]+$r,JSON_THROW_ON_ERROR);exit;
     }
     if ($cabecera !== '%PDF-') errorPdfPortal(502, 'Formato de archivo no reconocido.');
     $archivos->servir($esperada, false, $nombre);

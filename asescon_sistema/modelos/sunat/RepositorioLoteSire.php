@@ -8,7 +8,7 @@ final class RepositorioLoteSire
     public function __construct(private mysqli $conexion) {}
 
     public function obtener(string $libro, string $periodo, int $cliente, bool $excluir, string $tipo,
-        string $filtroClientes, int $offset, int $limite): array
+        string $filtroClientes, int $offset, int $limite, ?int $totalConocido = null): array
     {
         [$tabla, $detalle, $idCabecera, $idComprobante] = $libro === 'RCE'
             ? ['rce', 'rce_detalle', 'id_rce', 'id_rce_detalle']
@@ -45,9 +45,9 @@ final class RepositorioLoteSire
                   JOIN clientes c ON c.id_cliente = h.id_cliente
                   WHERE " . implode(' AND ', $where);
 
-        $total = (int) ($this->consultarLote('SELECT COUNT(*) AS total' . $from, $tipos, $valores)->fetch_assoc()['total'] ?? 0);
+        $total = $totalConocido ?? (int) ($this->consultarLote('SELECT COUNT(*) AS total' . $from, $tipos, $valores)->fetch_assoc()['total'] ?? 0);
         $sql = "SELECT d.*, h.periodo, h.id_cliente, c.ruc AS ruc_empresa,
-                       c.razon_social AS empresa_asescon, d.{$idComprobante} AS id_detalle"
+                       c.razon_social AS empresa_asescon, c.domicilio_fiscal AS domicilio_empresa, d.{$idComprobante} AS id_detalle"
             . $from . " ORDER BY c.id_cliente, h.periodo, d.{$idComprobante} LIMIT ? OFFSET ?";
         return ['total' => $total, 'filas' => $this->consultarLote($sql, $tipos . 'ii', [...$valores, $limite, $offset])];
     }

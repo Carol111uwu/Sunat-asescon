@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/../../../servicios/sunat/CamposRegistroSire.php'; ?>
 <div id="rvieDatosVista" data-sire-cliente="<?= (int)$idCliente ?>" data-sire-periodo="<?= $h($periodo) ?>">
       <div class="reference-status-strip" id="rvieEstadoGuardado" tabindex="-1">
         <div class="status-main">
@@ -14,8 +15,8 @@
 
       <div class="reference-panel compact rvie-filtro-periodo">
         <div class="reference-toolbar-row" style="margin:0">
-          <div><strong style="font-size:12px">Mostrar solo comprobantes emitidos en el período seleccionado</strong>
-            <p class="reference-subtle"><strong><?= $h($periodoContexto) ?></strong>. Al encender el filtro, solo se muestran los comprobantes emitidos en ese mes o año; los de otras fechas y los que no tienen fecha se ocultan temporalmente. Afecta el resumen, métricas, detalle y Excel resumen/detalle; <strong>no borra registros</strong> y el Excel original sigue íntegro.</p>
+          <div><strong style="font-size:12px">Solo emisiones del período</strong>
+            <p class="reference-subtle">Filtra por fecha de emisión. El original no cambia.</p>
             <p class="reference-subtle" role="status"><?= $excluirAnteriores ? 'Filtro activado · ' . (int)$comprobantesVisibles . ' visibles y ' . (int)$comprobantesExcluidos . ' ocultos.' : 'Filtro desactivado · ' . (int)$comprobantesVisibles . ' comprobantes visibles.' ?></p>
           </div>
           <label class="reference-switch" title="Mostrar solo fechas de emisión del período"><input type="checkbox" id="toggleExcluirAnteriores" aria-label="Filtrar comprobantes por fecha de emisión del período" <?= $excluirAnteriores ? 'checked' : '' ?>><span class="track"></span></label>
@@ -60,7 +61,7 @@
           <section class="panel module-panel">
             <div class="reference-table-title" style="padding:0 18px"><div>
               <h2>Detalle de comprobantes RVIE</h2>
-              <p><?= $esGlobal ? 'Una página completa por empresa. Siguiente muestra la próxima empresa, sin dividir sus comprobantes.' : 'Comprobantes importados del archivo SIRE del período.' ?></p>
+              <p><?= $esGlobal ? 'Registro por empresa.' : 'Registro de comprobantes.' ?></p>
               <?php if ($esGlobal && $clientePagina !== null): ?>
                 <p><strong>Empresa <?= $pagina ?> de <?= $totalPaginas ?>: <?= $h($clientePagina['razon_social']) ?></strong> · RUC <?= $h($clientePagina['ruc']) ?></p>
               <?php endif; ?>
@@ -83,15 +84,15 @@
               <span data-sire-contador role="status" aria-live="polite">0 seleccionados</span>
               <button type="button" class="reference-btn primary" data-sire-descargar disabled>Descargar seleccionados (0)</button>
               <button type="button" class="reference-btn" data-sire-limpiar disabled>Limpiar selección</button>
-              <small class="sire-masiva-nota">Cada PDF se descarga por separado, sin ZIP. El navegador puede solicitar permiso para descargas múltiples.</small>
+              <small class="sire-masiva-nota">Los comprobantes seleccionados se reúnen en un PDF.</small>
               <div class="sire-masiva-progreso" data-sire-progreso role="status" aria-live="polite"></div>
             </div>
             <div class="table-container"><table><thead><tr>
               <th class="sire-columna-seleccion"><input type="checkbox" data-sire-todos aria-label="Seleccionar todos los comprobantes visibles"></th>
               <?php if ($esGlobal): ?><th>Empresa ASESCON</th><?php endif; ?>
-              <th>Fecha de emisión</th><th>Tipo</th><th>Serie</th><th>Número</th><th>Documento cliente</th><th>Cliente</th><th>Base imponible</th><th>IGV</th><th>Total</th><th>Estado</th><th>Acciones</th>
+              <th>Fecha de emisión</th><th>Tipo</th><th>Serie</th><th>Número</th><th>Documento cliente</th><th>Cliente</th><th>Base imponible</th><th>IGV</th><th>Exon./Inaf.</th><th>Total</th><th>Moneda</th><th>T. cambio</th><th>Estado</th><th></th>
             </tr></thead><tbody>
-              <?php if ($detallesVisibles === []): ?><tr><td colspan="<?= $esGlobal ? 13 : 12 ?>"><div class="reference-empty">No hay comprobantes visibles para este filtro.</div></td></tr>
+              <?php if ($detallesVisibles === []): ?><tr><td colspan="<?= $esGlobal ? 16 : 15 ?>"><div class="reference-empty">No hay comprobantes visibles para este filtro.</div></td></tr>
               <?php else: foreach ($detallesVisibles as $detalle): ?>
                 <tr class="sire-detail-row" data-sire-tipo="<?= $h($detalle['tipo_comprobante'] ?? '—') ?>">
                   <td class="sire-columna-seleccion"><input type="checkbox" class="sire-seleccion-fila" aria-label="Seleccionar comprobante <?= $h(($detalle['serie'] ?? '') . '-' . ($detalle['numero'] ?? '')) ?>"></td>
@@ -101,7 +102,10 @@
                   <td><?= $h($detalle['documento_cliente'] ?? '—') ?></td><td><?= $h($detalle['razon_social_cliente'] ?? '—') ?></td>
                   <td>S/ <?= PresentacionDatosSire::formatearMonto($detalle['base_imponible'] ?? 0) ?></td>
                   <td>S/ <?= PresentacionDatosSire::formatearMonto($detalle['igv'] ?? 0) ?></td>
+                  <?php $extras = CamposRegistroSire::extras($detalle, 'RVIE'); ?>
+                  <td><?= $extras['no_gravada'] === null ? '—' : 'S/ '.PresentacionDatosSire::formatearMonto($extras['no_gravada']) ?></td>
                   <td>S/ <?= PresentacionDatosSire::formatearMonto($detalle['importe_total'] ?? 0) ?></td>
+                  <td><?= $h($extras['moneda'] ?? '—') ?></td><td><?= $h($extras['tipo_cambio'] ?? '—') ?></td>
                   <td><?= $h($detalle['estado_registro'] ?? '—') ?></td>
                   <?php
                     $clienteFila = $esGlobal ? (int)($detalle['id_cliente'] ?? 0) : $idCliente;

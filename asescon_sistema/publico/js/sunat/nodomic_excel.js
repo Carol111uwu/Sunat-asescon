@@ -1,0 +1,1 @@
+document.getElementById('nodomicExcel')?.addEventListener('click',()=>window.AsesconVisorArchivos.tabla({head:['RUC','Empresa','Tipo','Serie','Número','Fecha','Proveedor','País','Moneda','Importe','Impuesto','Estado'],title:'Comprobantes no domiciliados',subtitle:'ASESCON',nombre:'no_domiciliados.xlsx',rows:JSON.parse(document.getElementById('nodomicDatos').textContent)}));

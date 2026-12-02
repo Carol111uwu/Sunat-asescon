@@ -29,7 +29,7 @@ final class ReporteComprobanteSirePdf
         $importeSire = $moneda === '' || $moneda === 'PEN' || $xml === [];
         $importes = array_replace(
             $importeSire ? ['gravado' => $valor('base_imponible'), 'igv' => $valor('igv'), 'total' => $valor('importe_total')] : [],
-            $importeSire ? ($sire['importes'] ?? []) : [],
+            $importeSire ? array_diff_key(($sire['importes'] ?? []), ['gravado'=>true,'igv'=>true,'total'=>true]) : [],
             $xml['importes'] ?? []
         );
         $simbolo = $xml === [] ? 'S/' : match ($moneda) {

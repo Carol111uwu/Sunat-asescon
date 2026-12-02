@@ -66,7 +66,7 @@ if (($_GET['fragmento'] ?? '') === 'resultados') {
 
       <section class="reference-panel rce-query" aria-label="Consulta de compras">
         <div class="rce-query-header">
-          <div><h2 class="reference-section-title">Compras SUNAT</h2><p class="reference-subtle">Consulta períodos anteriores guardados y completa los datos que falten en SUNAT.</p></div>
+          <div><h2 class="reference-section-title">Compras SUNAT</h2><p class="reference-subtle">Consulta por empresa y período.</p></div>
           <div class="rce-top-actions">
             <button class="reference-btn" type="button" id="rceVerGuardados" aria-controls="rceInventario" aria-expanded="false" hidden>Ver datos guardados</button>
             <button class="reference-btn" type="button" id="rceVerEstado" aria-controls="rceProceso" aria-expanded="false">Ver estado de consultas</button>
@@ -101,7 +101,7 @@ if (($_GET['fragmento'] ?? '') === 'resultados') {
           <input type="hidden" name="excluir_anteriores" value="<?= $excluirAnteriores ? '1' : '0' ?>">
           <div class="rce-consulta-actions">
             <div class="rce-dos-botones">
-              <button type="submit" class="reference-btn primary" id="rceVerConsultar" <?= $puedeEjecutarSire ? '' : 'data-solo-lectura="1"' ?>>Ver/consultar</button>
+              <button type="submit" class="reference-btn primary" id="rceVerConsultar" <?= $puedeEjecutarSire ? '' : 'data-solo-lectura="1"' ?>>Consultar</button>
             </div>
             <small class="reference-subtle">Se muestran primero los resultados guardados. SUNAT recibe solo consultas de períodos faltantes.</small>
             <small id="rceAvisoSeleccion" class="reference-subtle" role="status" hidden></small>
@@ -126,8 +126,8 @@ if (($_GET['fragmento'] ?? '') === 'resultados') {
         <div class="rce-proceso-encabezado"><div>
           <h2 class="reference-section-title">Estado de consulta RCE</h2>
           <p id="syncStatusRCE" role="status">Esperando consulta.</p>
-        </div><button type="button" class="reference-btn sire-boton-pausa" id="rcePausar" hidden>Pausar después del mes actual</button></div>
-        <progress id="rceBarraProgreso" value="0" max="100" aria-label="Períodos revisados, incluidos los que quedaron pendientes o con errores"></progress>
+        </div><button type="button" class="reference-btn sire-boton-pausa" id="rcePausar" hidden>Pausar</button></div>
+        <progress id="rceBarraProgreso" value="0" max="100" aria-label="Meses revisados"></progress>
         <div class="rce-proceso-contadores" id="rceContadores"></div>
         <ol id="rceListaProcesos" class="rce-proceso-lista"></ol>
       </section>
@@ -150,4 +150,4 @@ if (($_GET['fragmento'] ?? '') === 'resultados') {
 <script src="<?= htmlspecialchars(asesconRecurso('publico/js/sunat/rce_seleccion.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 <script src="<?= htmlspecialchars(asesconRecurso('publico/js/sunat/rce_descarga_individual.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 <script src="<?= htmlspecialchars(asesconRecurso('publico/js/interfaz/tablas_adaptables.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
-</body></html>
+<script src="<?= htmlspecialchars(asesconRecurso('publico/js/interfaz/visor_archivos.js'), ENT_QUOTES, 'UTF-8') ?>"></script></body></html>

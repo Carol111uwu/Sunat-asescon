@@ -67,7 +67,7 @@ if (($_GET['fragmento'] ?? '') === 'resultados') {
 
       <section class="reference-panel rvie-query" aria-label="Consulta de ventas">
         <div class="rvie-query-header">
-          <div><h2 class="reference-section-title">Ventas SUNAT</h2><p class="reference-subtle">Consulta períodos anteriores guardados y completa los datos que falten en SUNAT.</p></div>
+          <div><h2 class="reference-section-title">Ventas SUNAT</h2><p class="reference-subtle">Consulta por empresa y período.</p></div>
           <div class="rvie-top-actions">
             <button class="reference-btn" type="button" id="rvieVerGuardados" aria-controls="rvieInventario" aria-expanded="false" hidden>Ver datos guardados</button>
             <button class="reference-btn" type="button" id="rvieVerEstado" aria-controls="rvieProceso" aria-expanded="false">Ver estado de consultas</button>
@@ -102,7 +102,7 @@ if (($_GET['fragmento'] ?? '') === 'resultados') {
           <input type="hidden" name="excluir_anteriores" value="<?= $excluirAnteriores ? '1' : '0' ?>">
           <div class="rvie-consulta-actions">
             <div class="rvie-dos-botones">
-              <button type="submit" class="reference-btn primary" id="rvieVerConsultar" <?= $puedeEjecutarSire ? '' : 'data-solo-lectura="1"' ?>>Ver/consultar</button>
+              <button type="submit" class="reference-btn primary" id="rvieVerConsultar" <?= $puedeEjecutarSire ? '' : 'data-solo-lectura="1"' ?>>Consultar</button>
             </div>
             <small class="reference-subtle">Se muestran primero los resultados guardados. SUNAT recibe solo consultas de períodos faltantes.</small>
             <small id="rvieAvisoSeleccion" class="reference-subtle" role="status" hidden></small>
@@ -127,8 +127,8 @@ if (($_GET['fragmento'] ?? '') === 'resultados') {
         <div class="rvie-proceso-encabezado"><div>
           <h2 class="reference-section-title">Estado de consulta RVIE</h2>
           <p id="syncStatusRVIE" role="status">Esperando consulta.</p>
-        </div><button type="button" class="reference-btn sire-boton-pausa" id="rviePausar" hidden>Pausar después del mes actual</button></div>
-        <progress id="rvieBarraProgreso" value="0" max="100" aria-label="Períodos revisados, incluidos los que quedaron pendientes o con errores"></progress>
+        </div><button type="button" class="reference-btn sire-boton-pausa" id="rviePausar" hidden>Pausar</button></div>
+        <progress id="rvieBarraProgreso" value="0" max="100" aria-label="Meses revisados"></progress>
         <div class="rvie-proceso-contadores" id="rvieContadores"></div>
         <ol id="rvieListaProcesos" class="rvie-proceso-lista"></ol>
       </section>
@@ -149,4 +149,4 @@ if (($_GET['fragmento'] ?? '') === 'resultados') {
 <script src="<?= htmlspecialchars(asesconRecurso('publico/js/sunat/rce_comprobante.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 <script src="<?= htmlspecialchars(asesconRecurso('publico/js/sunat/descarga_masiva_sire.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 <script src="<?= htmlspecialchars(asesconRecurso('publico/js/interfaz/tablas_adaptables.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
-</body></html>
+<script src="<?= htmlspecialchars(asesconRecurso('publico/js/interfaz/visor_archivos.js'), ENT_QUOTES, 'UTF-8') ?>"></script></body></html>

@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/../../../servicios/sunat/CamposRegistroSire.php'; ?>
 <div id="rceDatosVista" data-sire-cliente="<?= (int)$idCliente ?>" data-sire-periodo="<?= $h($periodo) ?>">
       <div class="reference-status-strip" id="rceEstadoGuardado" tabindex="-1">
         <div class="status-main">
@@ -14,8 +15,8 @@
 
       <div class="reference-panel compact rce-filtro-periodo">
         <div class="reference-toolbar-row" style="margin:0">
-          <div><strong style="font-size:12px">Mostrar solo comprobantes emitidos en el período seleccionado</strong>
-            <p class="reference-subtle"><strong><?= $h($periodoContexto) ?></strong>. Al encender el filtro, solo se muestran los comprobantes emitidos en ese mes o año; los de otras fechas y los que no tienen fecha se ocultan temporalmente. Afecta el resumen, métricas, detalle y Excel resumen/detalle; <strong>no borra registros</strong> y el Excel original sigue íntegro.</p>
+          <div><strong style="font-size:12px">Solo emisiones del período</strong>
+            <p class="reference-subtle">Filtra por fecha de emisión. El original no cambia.</p>
             <p class="reference-subtle" role="status"><?= $excluirAnteriores ? 'Filtro activado · ' . (int)$comprobantesVisibles . ' visibles y ' . (int)$comprobantesExcluidos . ' ocultos.' : 'Filtro desactivado · ' . (int)$comprobantesVisibles . ' comprobantes visibles.' ?></p>
           </div>
           <label class="reference-switch" title="Mostrar solo fechas de emisión del período"><input type="checkbox" id="toggleExcluirAnteriores" aria-label="Filtrar comprobantes por fecha de emisión del período" <?= $excluirAnteriores ? 'checked' : '' ?>><span class="track"></span></label>
@@ -54,7 +55,7 @@
           <section class="panel module-panel">
             <div class="reference-table-title" style="padding:0 18px"><div>
               <h2>Detalle de comprobantes RCE</h2>
-              <p><?= $esGlobal ? 'Una página completa por empresa. Siguiente muestra la próxima empresa, sin dividir sus comprobantes.' : 'Comprobantes importados del archivo SIRE del período.' ?></p>
+              <p><?= $esGlobal ? 'Registro por empresa.' : 'Registro de comprobantes.' ?></p>
               <?php if ($esGlobal && $clientePagina !== null): ?>
                 <p><strong>Empresa <?= $pagina ?> de <?= $totalPaginas ?>: <?= $h($clientePagina['razon_social']) ?></strong> · RUC <?= $h($clientePagina['ruc']) ?></p>
               <?php endif; ?>
@@ -93,8 +94,8 @@
               <span id="rceCantidadSeleccionados" aria-live="polite">0 comprobantes seleccionados</span>
               <button type="button" class="reference-btn" id="rceLimpiarSeleccion" disabled>Deseleccionar todos</button>
               <div class="rce-seleccion-acciones">
-                <button type="button" class="reference-btn" id="rceLotePdf" disabled>⇩ PDF seleccionados (ZIP)</button>
-                <button type="button" class="reference-btn" id="rceLoteExcel" disabled>⇩ Excel seleccionados</button>
+                <button type="button" class="reference-btn" id="rceLotePdf" disabled>Ver PDF seleccionados</button>
+                <button type="button" class="reference-btn" id="rceLoteExcel" disabled>Ver Excel seleccionados</button>
                 <button type="button" class="reference-btn" id="rceLoteIndividual" disabled>⇩ PDF individuales</button>
                 <div class="rce-enviar-grupo" id="rceEnviarGrupo">
                   <button type="button" class="reference-btn primary" id="rceLoteEnviar" aria-expanded="false" aria-controls="rceEnviarOpciones" disabled>Enviar ▾</button>
@@ -104,15 +105,15 @@
                   </div>
                 </div>
               </div>
-              <p class="reference-subtle rce-seleccion-ayuda">Selecciona hasta 100 comprobantes visibles para descargar un ZIP, un Excel o PDFs individuales. Las descargas individuales pueden requerir permiso del navegador.</p>
+              <p class="reference-subtle rce-seleccion-ayuda">Selecciona los comprobantes que necesitas.</p>
               <p id="rceSeleccionEstado" role="status" aria-live="polite"></p>
             </div>
             <div class="table-container"><table><thead><tr>
               <th class="sire-columna-seleccion">Selección</th>
               <?php if ($esGlobal): ?><th>Empresa ASESCON</th><?php endif; ?>
-              <th>Fecha de emisión</th><th>Tipo</th><th>Serie</th><th>Número</th><th>RUC proveedor</th><th>Proveedor</th><th>Base imponible</th><th>IGV</th><th>Total</th><th>Estado</th><th>Acciones</th>
+              <th>Fecha de emisión</th><th>Tipo</th><th>Serie</th><th>Número</th><th>RUC proveedor</th><th>Proveedor</th><th>Base imponible</th><th>IGV</th><th>Exon./Inaf.</th><th>Total</th><th>Moneda</th><th>T. cambio</th><th>Estado</th><th></th>
             </tr></thead><tbody>
-              <?php if ($detallesVisibles === []): ?><tr><td colspan="<?= $esGlobal ? 13 : 12 ?>"><div class="reference-empty">No hay comprobantes visibles para este filtro.</div></td></tr>
+              <?php if ($detallesVisibles === []): ?><tr><td colspan="<?= $esGlobal ? 16 : 15 ?>"><div class="reference-empty">No hay comprobantes visibles para este filtro.</div></td></tr>
               <?php else: foreach ($detallesVisibles as $detalle): ?>
                 <tr class="sire-detail-row" data-sire-tipo="<?= $h($detalle['tipo_comprobante'] ?? '—') ?>" data-rce-proveedor="<?= $h(($detalle['ruc_proveedor'] ?? '') . ' ' . ($detalle['razon_social_proveedor'] ?? '')) ?>" data-rce-serie="<?= $h($detalle['serie'] ?? '') ?>" data-rce-numero="<?= $h($detalle['numero'] ?? '') ?>" data-rce-fecha="<?= $h($detalle['fecha_emision'] ?? '') ?>" data-rce-total="<?= (float)($detalle['importe_total'] ?? 0) ?>">
                   <td class="sire-columna-seleccion"><input type="checkbox" class="sire-seleccion-fila rce-seleccionar-fila" data-cliente="<?= $esGlobal ? (int)($detalle['id_cliente'] ?? 0) : $idCliente ?>" data-detalle="<?= (int)($detalle['id_detalle'] ?? 0) ?>" aria-label="Seleccionar comprobante <?= $h(($detalle['serie'] ?? '') . '-' . ($detalle['numero'] ?? '')) ?>"></td>
@@ -122,7 +123,10 @@
                   <td><?= $h($detalle['ruc_proveedor'] ?? '—') ?></td><td><strong><?= $h($detalle['razon_social_proveedor'] ?? '—') ?></strong></td>
                   <td>S/ <?= PresentacionDatosSire::formatearMonto($detalle['base_imponible'] ?? 0) ?></td>
                   <td>S/ <?= PresentacionDatosSire::formatearMonto($detalle['igv'] ?? 0) ?></td>
+                  <?php $extras = CamposRegistroSire::extras($detalle, 'RCE'); ?>
+                  <td><?= $extras['no_gravada'] === null ? '—' : 'S/ '.PresentacionDatosSire::formatearMonto($extras['no_gravada']) ?></td>
                   <td>S/ <?= PresentacionDatosSire::formatearMonto($detalle['importe_total'] ?? 0) ?></td>
+                  <td><?= $h($extras['moneda'] ?? '—') ?></td><td><?= $h($extras['tipo_cambio'] ?? '—') ?></td>
                   <td><?= $h($detalle['estado_registro'] ?? '—') ?></td>
                   <?php
                   $clienteFila = $esGlobal ? (int)($detalle['id_cliente'] ?? 0) : $idCliente;
@@ -153,7 +157,7 @@
         <form id="rceCorreoLoteFormulario" autocomplete="off">
           <h2 id="rceCorreoLoteTitulo">Enviar comprobantes RCE seleccionados</h2>
           <p data-rce-cantidad></p>
-          <p>Se adjuntará un archivo ZIP con los PDF informativos, sin cambiar el diseño de los documentos.</p>
+          <p>Se adjuntarán los PDF seleccionados.</p>
           <label for="rceCorreoLoteDestino">Correo del destinatario</label>
           <input id="rceCorreoLoteDestino" type="email" name="destinatario" required maxlength="254" autocomplete="email">
           <p data-rce-estado role="status" aria-live="polite"></p>
@@ -167,12 +171,12 @@
       <dialog id="rceWhatsAppLote" class="rce-dialogo" aria-labelledby="rceWhatsAppLoteTitulo">
         <h2 id="rceWhatsAppLoteTitulo">Compartir comprobantes seleccionados</h2>
         <p data-rce-cantidad></p>
-        <p>WhatsApp Web no adjunta archivos automáticamente. Descarga el ZIP y adjúntalo al chat; en dispositivos compatibles también puedes usar Compartir.</p>
+        <p>Descarga el PDF o usa Compartir.</p>
         <p data-rce-estado role="status" aria-live="polite"></p>
         <div class="rce-dialogo-acciones">
           <button type="button" class="reference-btn" data-rce-cerrar>Cerrar</button>
           <button type="button" class="reference-btn" id="rceCompartirLote" hidden>Compartir archivo</button>
-          <button type="button" class="reference-btn" id="rceDescargarLoteWhatsapp" disabled>Descargar ZIP</button>
+          <button type="button" class="reference-btn" id="rceDescargarLoteWhatsapp" disabled>Descargar PDF</button>
           <a class="reference-btn primary" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
         </div>
       </dialog>

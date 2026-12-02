@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class LectorXmlImpresionSire
 {
-    public function leer(string $ruta, array $clave, string $receptor): array
+    public function leer(string $ruta, array $clave, string $receptor, bool $boletaSinReceptor = false): array
     {
         $xml = @file_get_contents($ruta, false, null, 0, 5_000_001);
         if (!is_string($xml) || strlen($xml) > 5_000_000 || !class_exists(DOMDocument::class)) {
@@ -40,7 +40,16 @@ final class LectorXmlImpresionSire
         $leer = static fn(string $ruta, DOMNode $n) => trim((string)$x->evaluate("string($ruta)", $n));
         $emisor = 'a:AccountingSupplierParty/a:Party';
         $cliente = 'a:AccountingCustomerParty/a:Party';
-        $idParte = 'a:PartyIdentification/b:ID';
+        // UBL 2.0 y 2.1: identificadores declarados por el emisor.
+        $identidad = static function (string $parte, string $padre) use ($leer, $raiz): string {
+            $valor = $leer("$parte/a:PartyIdentification/b:ID", $raiz);
+            return $valor !== '' ? $valor : $leer("$padre/b:CustomerAssignedAccountID", $raiz);
+        };
+        $idEmisor = $identidad($emisor, 'a:AccountingSupplierParty');
+        $idReceptor = $identidad($cliente, 'a:AccountingCustomerParty');
+        $anonimo = static fn(string $v): bool => in_array(trim($v), ['', '-', '0', '00000000', '00000000000'], true);
+        $receptorValido = $boletaSinReceptor && $tipo === '03' && $anonimo($receptor)
+            ? $anonimo($idReceptor) : ($receptor !== '' && $idReceptor === $receptor);
         $id = explode('-', $leer('b:ID', $raiz), 2);
 
         if (($raizEsperada === 'Invoice' &&
@@ -49,17 +58,17 @@ final class LectorXmlImpresionSire
             || !isset($id[1])
             || !ctype_digit($id[1])
             || (ltrim($id[1], '0') ?: '0') !== $clave['numero']
-            || $leer("$emisor/$idParte", $raiz) !== $clave['ruc_emisor']
-            || $receptor === ''
-            || $leer("$cliente/$idParte", $raiz) !== $receptor) {
+            || $idEmisor !== $clave['ruc_emisor']
+            || !$receptorValido) {
             return [];
         }
 
         $direccion = static function (string $parte) use ($leer, $raiz): string {
             $ruta = "$parte/a:PartyLegalEntity/a:RegistrationAddress";
+            if ($leer("$ruta", $raiz) === '') $ruta = "$parte/a:PostalAddress";
             return implode(' - ', array_unique(array_filter(array_map(
                 static fn(string $campo): string => $leer("$ruta/$campo", $raiz),
-                ['a:AddressLine/b:Line', 'b:StreetName', 'b:District', 'b:CityName', 'b:CountrySubentity']
+                ['a:AddressLine/b:Line', 'b:StreetName', 'b:CitySubdivisionName', 'b:District', 'b:CityName', 'b:CountrySubentity']
             ), 'strlen')));
         };
         $importes = [];

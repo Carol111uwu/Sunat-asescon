@@ -57,7 +57,8 @@ final class ControladorComprobanteSunat
             if($ref==='')$ref=(string)((new ComprobanteSunat($this->conexion))->buscarArchivo($id,$k['ruc_emisor'],$k['tipo_documento'],$k['serie'],$k['numero'],$archivo)['ruta']??'');
             $servicio=new ServicioArchivosPrivados();$ruta=$servicio->resolver($ref,'COMPROBANTES');
             if(!$ruta)asesconRedirigir('vistas/sunat/comprobantes_sunat.php',['descarga'=>'no_disponible']);
-            $servicio->servir($ruta,true,'comprobante_'.$k['serie'].'_'.$k['numero'].'.'.($archivo==='CDR'?'zip':strtolower($archivo)));
+            if($archivo==='CDR'){require_once __DIR__.'/../../servicios/archivos/DocumentosSinZip.php';DocumentosSinZip::mostrar(DocumentosSinZip::leer($ruta,true));}
+    $servicio->servir($ruta,true,'comprobante_'.$k['serie'].'_'.$k['numero'].'.'.strtolower($archivo));
         } catch(DomainException) { asesconRedirigir('vistas/sunat/comprobantes_sunat.php',['error'=>'datos_descarga']); }
 
     }

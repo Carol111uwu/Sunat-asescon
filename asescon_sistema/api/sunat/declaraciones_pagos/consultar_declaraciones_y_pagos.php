@@ -12,7 +12,7 @@ try {
     @set_time_limit(120);
     $r=(new ControladorConsultaDeclaraciones($conexion))->ejecutar($_POST);
     if (isset($r['archivo'])) {
-        $a=$r['archivo'];header('Content-Type: '.$a['tipo']);header('Content-Disposition: attachment; filename="'.$a['nombre'].'"');
+        $a=$r['archivo'];if(($a['tipo']??'')==='application/zip'||str_ends_with(strtolower($a['nombre']),'.zip')){require_once __DIR__.'/../../../servicios/archivos/DocumentosSinZip.php';$docs=DocumentosSinZip::desdeBytes($a['body']);header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true]+$docs,JSON_THROW_ON_ERROR);exit;}header('Content-Type: '.$a['tipo']);header('Content-Disposition: attachment; filename="'.$a['nombre'].'"');
         header('Content-Length: '.strlen($a['body']));echo $a['body'];exit;
     }
     header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true]+$r,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);

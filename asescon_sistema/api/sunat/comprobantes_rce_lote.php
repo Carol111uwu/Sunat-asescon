@@ -26,7 +26,7 @@ if (!asesconValidarCsrf((string)($_POST['csrf_token'] ?? ''), 'csrf_rce_lote')) 
     $responderError(403, 'La sesión de descarga venció. Recarga la página.');
 }
 $accion = (string)($_POST['accion'] ?? '');
-if (!in_array($accion, ['pdf', 'excel', 'correo'], true)) {
+if (!in_array($accion, ['excel', 'correo'], true)) {
     $responderError(400, 'Selecciona una acción válida.');
 }
 if ($accion === 'correo' && !asesconTienePermiso($conexion, 'RCE', 'editar')) {
@@ -95,11 +95,12 @@ try {
                 (string)($registro['fecha_emision'] ?? ''),
                 (string)($registro['periodo'] ?? ''),
                 (string)($registro['estado_registro'] ?? ''),
-                (float)($registro['base_imponible'] ?? 0),
-                (float)($registro['igv'] ?? 0),
-                (float)($registro['importe_total'] ?? 0),
+                is_numeric($registro['base_imponible']??null)?(float)$registro['base_imponible']:null,
+                is_numeric($registro['igv']??null)?(float)$registro['igv']:null,
+                is_numeric($registro['importe_total']??null)?(float)$registro['importe_total']:null,
             ];
         }
+        if(($_POST['datos']??'')==='1'){header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true,'head'=>['Empresa','RUC empresa','Proveedor','RUC proveedor','Tipo','Serie','Número','Fecha de emisión','Período','Estado','Base imponible (S/)','IGV (S/)','Total (S/)'],'rows'=>$filas,'title'=>'Compras seleccionadas','subtitle'=>'ASESCON','nombre'=>'RCE-seleccion.xlsx'],JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);exit;}
         $bytes = (new ExportadorExcelSire())->crear(
             'RCE | Comprobantes seleccionados',
             'Reporte de compras · ASESCON',
@@ -112,38 +113,8 @@ try {
         $nombre = 'RCE-seleccion-' . date('Ymd-His') . '.xlsx';
         $tipo = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     } else {
-        if (!class_exists('ZipArchive')) {
-            throw new RuntimeException('No está disponible la extensión ZIP de PHP.');
-        }
-        $temporal = tempnam(sys_get_temp_dir(), 'asescon_rce_');
-        if ($temporal === false) {
-            throw new RuntimeException('No se pudo generar el archivo temporal de descarga.');
-        }
-        try {
-            $zip = new ZipArchive();
-            if ($zip->open($temporal, ZipArchive::OVERWRITE | ZipArchive::CREATE) !== true) {
-                throw new RuntimeException('No se pudo crear el ZIP de los comprobantes.');
-            }
-            foreach ($registros as $registro) {
-                $documento = new DocumentoComprobanteRce($registro);
-                $archivo = $documento->nombreArchivo() . '-'
-                    . (int)$registro['id_cliente'] . '-' . (int)$registro['id_detalle'] . '.pdf';
-                $zip->addFromString($archivo, $documento->pdf());
-            }
-            if (!$zip->close()) {
-                throw new RuntimeException('No se pudo finalizar el ZIP.');
-            }
-            $bytes = file_get_contents($temporal);
-            if ($bytes === false) {
-                throw new RuntimeException('No se pudo leer el ZIP.');
-            }
-        } finally {
-            if (is_file($temporal)) {
-                unlink($temporal);
-            }
-        }
-        $nombre = 'RCE-PDF-seleccion-' . date('Ymd-His') . '.zip';
-        $tipo = 'application/zip';
+        $adjuntos=[];$totalBytes=0;
+        foreach($registros as $registro){$documento=new DocumentoComprobanteRce($registro);$pdf=$documento->pdf();$totalBytes+=strlen($pdf);if($totalBytes>15*1024*1024)throw new DomainException('Reduce la selección para enviar por correo.');$adjuntos[]=['bytes'=>$pdf,'nombre'=>$documento->nombreArchivo().'-'.(int)$registro['id_detalle'].'.pdf','tipo'=>'application/pdf'];}
     }
 
     if ($accion === 'correo') {
@@ -157,10 +128,10 @@ try {
             "Hola,\n\nAdjuntamos los reportes informativos de los registros de compras RCE seleccionados.\nPara efectos tributarios, verifica los comprobantes originales.\n\nASESCON",
             'ASESCON',
             '',
-            [['bytes' => $bytes, 'nombre' => $nombre, 'tipo' => $tipo]]
+            $adjuntos
         );
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['ok' => true, 'mensaje' => 'El servidor de correo aceptó el ZIP de los comprobantes seleccionados.'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => true, 'mensaje' => 'PDF enviados por correo.'], JSON_UNESCAPED_UNICODE);
         exit;
     }
     header('Content-Type: ' . $tipo);
@@ -169,5 +140,5 @@ try {
     echo $bytes;
 } catch (Throwable $error) {
     error_log('Lote RCE: ' . get_class($error));
-    $responderError(500, 'No se pudo preparar la descarga o el envío. Comprueba el servicio y vuelve a intentar.');
+    $responderError(500, $error instanceof DomainException ? $error->getMessage() : 'No se pudo completar el envío.');
 }

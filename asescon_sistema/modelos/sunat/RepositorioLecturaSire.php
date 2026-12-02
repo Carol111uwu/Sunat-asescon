@@ -66,7 +66,7 @@ final class RepositorioLecturaSire
         }
         $periodoSeguro = $this->conexion->real_escape_string($periodo);
         $periodoSql = substr($periodo, 4, 2) === '00'
-            ? "v.periodo LIKE '" . $this->conexion->real_escape_string(substr($periodo, 0, 4)) . "%'"
+            ? "v.periodo LIKE '" . $this->conexion->real_escape_string(substr($periodo, 0, 4)) . "%' AND v.periodo REGEXP '^20[0-9]{2}(0[1-9]|1[0-2])$'"
             : "v.periodo='" . $periodoSeguro . "'";
         $consulta = "SELECT c.id_cliente,c.ruc,c.razon_social,
             COALESCE(SUM(v.cantidad_registros),0) cantidad_registros,
@@ -146,15 +146,28 @@ final class RepositorioLecturaSire
         if ($idCliente <= 0) return [];
         [$tabla, $pk, $detalle, $pkDetalle, $documento, $razon] = $this->configuracionLibro($libro);
         $where = $this->condicionGlobalDetalle($filtroClientes, $periodo, $excluirAnteriores, $tipo);
-        $sql = "SELECT d.{$pkDetalle} AS id_detalle,d.fecha_emision,d.tipo_comprobante,d.serie,d.numero,
-                       d.{$documento},d.{$razon},d.base_imponible,d.igv,
-                       d.importe_total,d.estado_registro,h.id_cliente,c.ruc AS ruc_empresa,
+        $sql = "SELECT d.*,d.{$pkDetalle} AS id_detalle,h.id_cliente,c.ruc AS ruc_empresa,
                        c.razon_social AS empresa_asescon,h.periodo
                 FROM {$detalle} d INNER JOIN {$tabla} h ON h.{$pk}=d.{$pk}
                 INNER JOIN clientes c ON c.id_cliente=h.id_cliente
                 WHERE {$where} AND c.id_cliente=" . (int)$idCliente . "
                 ORDER BY d.fecha_emision DESC,d.{$pkDetalle} DESC";
         return $this->filas($this->conexion->query($sql));
+    }
+
+    public function iterarDetallesExportacion(string $libro, string $filtroClientes, string $periodo, bool $excluir): Generator
+    {
+        [$tabla,$pk,$detalle,$pkDetalle,$documento,$razon] = $this->configuracionLibro($libro);
+        $where = $this->condicionGlobalDetalle($filtroClientes, $periodo, $excluir, '');
+        $sql = "SELECT d.*,d.{$documento} AS documento,d.{$razon} AS razon_social,
+                       c.ruc AS ruc_empresa,c.razon_social AS empresa_asescon,h.periodo
+                FROM {$detalle} d JOIN {$tabla} h ON h.{$pk}=d.{$pk}
+                JOIN clientes c ON c.id_cliente=h.id_cliente WHERE {$where}
+                ORDER BY c.razon_social,c.ruc,d.fecha_emision DESC,d.{$pkDetalle} DESC";
+        $res = $this->conexion->query($sql, MYSQLI_USE_RESULT);
+        if (!$res) throw new RuntimeException('No se pudo leer el registro.');
+        try { while ($fila = $res->fetch_assoc()) yield $fila; }
+        finally { $res->free(); }
     }
 
     public function contarDetallesGlobales(string $libro, string $filtroClientes, string $periodo,
@@ -223,7 +236,7 @@ final class RepositorioLecturaSire
             throw new InvalidArgumentException('Período SIRE inválido.');
         }
         $periodoSql = substr($periodo, 4) === '00'
-            ? "h.periodo LIKE '".$this->conexion->real_escape_string(substr($periodo,0,4))."%'"
+            ? "h.periodo LIKE '".$this->conexion->real_escape_string(substr($periodo,0,4))."%' AND h.periodo REGEXP '^20[0-9]{2}(0[1-9]|1[0-2])$'"
             : "h.periodo='".$this->conexion->real_escape_string($periodo)."'";
         $where = "c.estado='ACTIVO' AND ({$filtroClientes}) AND {$periodoSql} AND h.estado='PROCESADO'" . $this->restriccionDia('h');
         if ($excluirAnteriores) {
@@ -258,7 +271,7 @@ final class RepositorioLecturaSire
         [$tabla] = $this->configuracionLibro($libro);
         $restriccionDia = $this->restriccionDia();
         $stmt = $this->conexion->prepare(
-            "SELECT COALESCE(SUM(cantidad_registros),0) cantidad_registros,COALESCE(SUM(base_imponible),0) base_imponible,COALESCE(SUM(igv),0) igv,COALESCE(SUM(total),0) total,COUNT(DISTINCT periodo) meses_importados,MAX(fecha_actualizacion) fecha_actualizacion,CASE WHEN COUNT(*)>0 THEN 'ANUAL' ELSE 'SIN_DATOS' END estado FROM {$tabla} WHERE id_cliente=? AND periodo LIKE CONCAT(?,'%') AND estado='PROCESADO' {$restriccionDia}"
+            "SELECT COALESCE(SUM(cantidad_registros),0) cantidad_registros,COALESCE(SUM(base_imponible),0) base_imponible,COALESCE(SUM(igv),0) igv,COALESCE(SUM(total),0) total,COUNT(DISTINCT periodo) meses_importados,MAX(fecha_actualizacion) fecha_actualizacion,CASE WHEN COUNT(*)>0 THEN 'ANUAL' ELSE 'SIN_DATOS' END estado FROM {$tabla} WHERE id_cliente=? AND periodo REGEXP CONCAT('^',?,'(0[1-9]|1[0-2])$') AND estado='PROCESADO' {$restriccionDia}"
         );
         if (!$stmt) {
             throw new RuntimeException('No se pudo consultar el resumen anual SIRE.');
@@ -285,7 +298,7 @@ final class RepositorioLecturaSire
         if ($id <= 0) {
             return [];
         }
-        $sql = "SELECT {$pkDetalle} AS id_detalle,fecha_emision,tipo_comprobante,serie,numero,{$documento},{$razon},base_imponible,igv,importe_total,estado_registro FROM {$detalle} WHERE {$pk}=? ORDER BY fecha_emision DESC,{$pkDetalle} DESC";
+        $sql = "SELECT *,{$pkDetalle} AS id_detalle FROM {$detalle} WHERE {$pk}=? ORDER BY fecha_emision DESC,{$pkDetalle} DESC";
         $stmt = $this->conexion->prepare($sql);
         if (!$stmt) {
             throw new RuntimeException('No se pudo consultar el detalle SIRE.');
@@ -303,7 +316,7 @@ final class RepositorioLecturaSire
         $docSelect = $normalizados ? "d.{$documento} documento" : "d.{$documento}";
         $razonSelect = $normalizados ? "d.{$razon} razon_social" : "d.{$razon}";
         $restriccionDia = $this->restriccionDia('h');
-        $sql = "SELECT d.{$pkDetalle} AS id_detalle,d.fecha_emision,d.tipo_comprobante,d.serie,d.numero,{$docSelect},{$razonSelect},d.base_imponible,d.igv,d.importe_total,d.estado_registro,h.periodo FROM {$detalle} d INNER JOIN {$tabla} h ON h.{$pk}=d.{$pk} WHERE h.id_cliente=? AND h.periodo LIKE CONCAT(?,'%') AND h.estado='PROCESADO' {$restriccionDia} ORDER BY d.fecha_emision DESC,d.{$pkDetalle} DESC";
+        $sql = "SELECT d.*,d.{$pkDetalle} AS id_detalle,{$docSelect},{$razonSelect},h.periodo FROM {$detalle} d INNER JOIN {$tabla} h ON h.{$pk}=d.{$pk} WHERE h.id_cliente=? AND h.periodo REGEXP CONCAT('^',?,'(0[1-9]|1[0-2])$') AND h.estado='PROCESADO' {$restriccionDia} ORDER BY d.fecha_emision DESC,d.{$pkDetalle} DESC";
         $stmt = $this->conexion->prepare($sql);
         if (!$stmt) {
             throw new RuntimeException('No se pudo consultar el detalle anual SIRE.');
@@ -355,6 +368,12 @@ final class RepositorioLecturaSire
         return $fila ?: null;
     }
 
+    public function completarXmlLote(array $registro, string $libro): array
+    {
+        $registro['datos_xml'] = $this->leerXmlComprobante((int)$registro['id_cliente'], $registro, $libro === 'RCE');
+        return $registro;
+    }
+
     private function leerXmlComprobante(int $idCliente, array $registro, bool $esCompra): array
     {
         require_once __DIR__ . '/ArchivoComprobante.php';
@@ -380,7 +399,7 @@ final class RepositorioLecturaSire
             if ($referencia === '') return [];
             $ruta = (new ServicioArchivosPrivados())->resolver($referencia, 'COMPROBANTES');
             return $ruta ? (new LectorXmlImpresionSire())->leer(
-                $ruta, $clave, trim((string)$registro[$esCompra ? 'ruc_empresa' : 'documento_cliente'])
+                $ruta, $clave, trim((string)($registro[$esCompra ? 'ruc_empresa' : 'documento_cliente'] ?? '')), !$esCompra && $clave['ruc_emisor'] === (string)$registro['ruc_empresa']
             ) : [];
         } catch (DomainException) {
             return [];

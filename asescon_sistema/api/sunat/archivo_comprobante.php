@@ -15,5 +15,6 @@ try{
     $fila=(new ArchivoComprobante($conexion))->obtener($k);$ref=(string)($fila[$col]??'');
     if($ref==='')$ref=(string)((new ComprobanteSunat($conexion))->buscarArchivo($k['id_cliente'],$k['ruc_emisor'],$k['tipo_documento'],$k['serie'],$k['numero'],$tipo)['ruta']??'');
     $servicio=new ServicioArchivosPrivados();$ruta=$servicio->resolver($ref,'COMPROBANTES');if(!$ruta){http_response_code(404);exit('No hay un archivo vinculado de este tipo.');}
-    $servicio->servir($ruta,$tipo!=='PDF'||!empty($_GET['descargar']),'comprobante_'.$k['serie'].'_'.$k['numero'].'.'.($tipo==='CDR'?'zip':strtolower($tipo)));
+    if($tipo==='CDR'){require_once __DIR__.'/../../servicios/archivos/DocumentosSinZip.php';DocumentosSinZip::mostrar(DocumentosSinZip::leer($ruta,true));}
+    $servicio->servir($ruta,$tipo!=='PDF'||!empty($_GET['descargar']),'comprobante_'.$k['serie'].'_'.$k['numero'].'.'.strtolower($tipo));
 }catch(DomainException $e){http_response_code(400);exit($e->getMessage());}

@@ -58,8 +58,7 @@
         const sinConfirmar = tareas.filter(t => t.motivo !== 'error').length;
         texto.textContent = `${meses.length} ${meses.length === 1 ? 'mes con pendientes' : 'meses con pendientes'} de ${anio.value}` +
           (empresas > 1 ? ` · ${tareas.length} consultas pendientes en ${empresas} empresas` : '') +
-          ` · Meses ${meses.join(', ')}${sinConfirmar ? ` · ${sinConfirmar} sin confirmar` : ''}.` +
-          ' Únicamente corresponden a consultas solicitadas hoy que quedaron pendientes.';
+          ` · Meses ${meses.join(', ')}${sinConfirmar ? ` · ${sinConfirmar} por confirmar` : ''}.`;
         texto.title = tareas.map(t => `${t.opcion.nombre}: ${Number(t.mesConsulta.slice(4))}/${t.mesConsulta.slice(0, 4)}`).join(' · ');
         boton.textContent = empresas > 1
           ? `Recuperar ${tareas.length} consultas pendientes`

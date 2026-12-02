@@ -11,6 +11,7 @@ try{
     if(!$d){http_response_code(404);exit('Documento no disponible para tu cuenta.');}
     $archivos=new ServicioArchivosPrivados();$ruta=$archivos->resolver((string)($d['archivo']??''),$buzon);
     if(!$ruta){http_response_code(404);exit('No hay un archivo PDF vinculado a esta notificación.');}
+    if(str_starts_with((string)file_get_contents($ruta,false,null,0,4),"PK\x03\x04")){require_once __DIR__.'/../../servicios/archivos/DocumentosSinZip.php';DocumentosSinZip::mostrar(DocumentosSinZip::leer($ruta));}
     $descargar=!empty($_GET['descargar']);
     $liberar=null;
     $referencia=(string)($d['archivo']??'');

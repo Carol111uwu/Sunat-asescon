@@ -442,11 +442,15 @@ return $this->indice($m, ['bi gravada','total cp']) !== null;
         if ($libro === ServicioSireSunat::LIBRO_RVIE) {
             $alias += [
                 'gravado' => ['BI Gravada'],
-                'inafecto' => ['Monto Inafecto', 'Valor Venta Inafecto', 'VV Inaf'],
-                'exonerado' => ['Monto Exonerado', 'Valor Venta Exonerado', 'VV Exo'],
+                'inafecto' => ['Mto Inafecto', 'Monto Inafecto', 'Valor Venta Inafecto', 'VV Inaf'],
+                'exonerado' => ['Mto Exonerado', 'Monto Exonerado', 'Valor Venta Exonerado', 'VV Exo'],
                 'exportacion' => ['Valor Facturado Exportación', 'Valor Facturado Export', 'Valor Fact Export'],
             ];
         }
+        if ($libro === ServicioSireSunat::LIBRO_RCE) {
+            $alias['no_gravada'] = ['Valor Adq NG', 'Valor Adq No Gravadas', 'Valor Adquisiciones no gravadas'];
+        }
+        $tc = $this->valor($fila, $cabecera, ['Tipo de Cambio', 'T Cambio', 'Tipo Cambio']);
         $moneda = strtoupper($this->valor($fila, $cabecera, ['Moneda', 'Tipo de Moneda', 'Código de Moneda']));
         $importes = [];
         foreach ($alias as $clave => $candidatos) {
@@ -455,8 +459,8 @@ return $this->indice($m, ['bi gravada','total cp']) !== null;
                 $importes[$clave] = $this->numero($monto);
             }
         }
-        if ($moneda === '' && $importes === []) return null;
-        return json_encode(['moneda' => $moneda, 'importes' => $importes], JSON_THROW_ON_ERROR);
+        if ($moneda === '' && $importes === [] && $tc === '') return null;
+        return json_encode(['moneda' => $moneda, 'tipo_cambio' => preg_match('/^\d+(?:\.\d+)?$/D', $tc) ? (float)$tc : null, 'importes' => $importes], JSON_THROW_ON_ERROR);
     }
 
     private function indice(array $m, array $aliases): ?int

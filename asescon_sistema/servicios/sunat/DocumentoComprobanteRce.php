@@ -38,7 +38,7 @@ final class DocumentoComprobanteRce
     }
 
 
-    public function excel(): string
+    public function datosExcel(): array
     {
         $xml = $this->registro['datos_xml'] ?? [];
         $items = $xml['items'] ?? [];
@@ -73,6 +73,7 @@ final class DocumentoComprobanteRce
             'Resumen SIRE'
         ]];
 
+        $filas[0] = array_pad($filas[0], count($cabeceras), null);
         foreach ($items as $item) {
             $filas[] = array_merge(
                 array_fill(0, 14, null),
@@ -86,8 +87,7 @@ final class DocumentoComprobanteRce
         if (!$items) {
             $filas[] = array_merge(
                 array_fill(0, 14, null),
-                ['XML sin conceptos disponibles', '', '', '',
-                 'No se dispone del detalle original vinculado.']
+                ['Sin XML', '', '', '', 'Detalle de productos no disponible']
             );
         }
 
@@ -95,14 +95,20 @@ final class DocumentoComprobanteRce
         $tipos[7] = 'date';
         $tipos[11] = $tipos[12] = $tipos[13] = 'money';
 
-        return (new ExportadorExcelSire())->crear(
+        $filas = array_map(static fn(array $fila): array => array_pad($fila, count($cabeceras), null), $filas);
+        return [
             'Comprobante RCE - ASESCON',
             'SUNAT SIRE - ' . $this->numero(),
             $cabeceras,
             $filas,
             $tipos,
             'Comprobante RCE'
-        );
+        ];
+    }
+
+    public function excel(): string
+    {
+        return (new ExportadorExcelSire())->crear(...$this->datosExcel());
     }
 
     public function pdf(): string

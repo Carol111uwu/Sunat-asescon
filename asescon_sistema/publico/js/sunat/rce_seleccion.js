@@ -145,12 +145,14 @@ function iniciar() {
     return respuesta;
   }
 
+  const urlsSeleccionadas=()=>seleccionadas().map(c=>c.closest('tr').querySelector('[data-sire-pdf-url]')?.dataset.sirePdfUrl).filter(Boolean);
   async function archivoLote(accion) {
+    if(accion==='pdf')return window.AsesconVisorArchivos.prepararPdfLote(urlsSeleccionadas());
     const respuesta = await solicitar(datosFormulario(accion));
     const blob = await respuesta.blob();
     const filename = respuesta.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]
-      || (accion === 'excel' ? 'RCE-seleccion.xlsx' : 'RCE-PDF-seleccion.zip');
-    return new File([blob], filename, {type: blob.type || (accion === 'excel' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/zip')});
+      || 'RCE-seleccion.xlsx';
+    return new File([blob], filename, {type: blob.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   }
 
   function guardar(archivo) {
@@ -168,7 +170,7 @@ function iniciar() {
     if (preparando) return;
     preparando = true;
     actualizar();
-    estado.textContent = accion === 'excel' ? 'Preparando el Excel…' : 'Preparando el ZIP con los PDF…';
+    estado.textContent = accion === 'excel' ? 'Preparando el Excel…' : 'Preparando el PDF…';
     try {
       guardar(await archivoLote(accion));
       estado.textContent = 'Archivo preparado. Revisa las descargas de tu navegador.';
@@ -179,8 +181,8 @@ function iniciar() {
       actualizar();
     }
   }
-  pdf.addEventListener('click', () => ejecutarDescarga('pdf'));
-  excel.addEventListener('click', () => ejecutarDescarga('excel'));
+  pdf.addEventListener('click', () => window.AsesconVisorArchivos.pdfLote({urls:urlsSeleccionadas()}));
+  excel.addEventListener('click', () => {const campos=Object.fromEntries(datosFormulario('excel'));campos.datos='1';window.AsesconVisorArchivos.tabla(null,{url:new URL(endpoint,location.href).href,campos});});
 
   raiz.querySelector('[data-rce-enviar-correo]')?.addEventListener('click', () => {
     opciones.hidden = true;
@@ -218,15 +220,15 @@ function iniciar() {
     compartir.hidden = true;
     descargar.disabled = true;
     whatsapp.showModal();
-    mensaje.textContent = 'Preparando un ZIP con los PDF seleccionados…';
+    mensaje.textContent = 'Preparando el PDF…';
     try {
       archivoParaCompartir = await archivoLote('pdf');
       descargar.disabled = false;
-      mensaje.textContent = 'El ZIP está listo. Puedes descargarlo y adjuntarlo en WhatsApp.';
+      mensaje.textContent = 'El PDF está listo. Puedes descargarlo y adjuntarlo en WhatsApp.';
       compartir.hidden = typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function'
         || !navigator.canShare({files: [archivoParaCompartir]});
     } catch (error) {
-      mensaje.textContent = error.message || 'No se pudo preparar el ZIP.';
+      mensaje.textContent = error.message || 'No se pudo preparar el PDF.';
     }
   });
   descargar.addEventListener('click', () => {
@@ -238,7 +240,7 @@ function iniciar() {
       await navigator.share({files: [archivoParaCompartir]});
     } catch (error) {
       if (error.name !== 'AbortError') {
-        whatsapp.querySelector('[data-rce-estado]').textContent = 'Descarga el ZIP y adjúntalo manualmente en WhatsApp.';
+        whatsapp.querySelector('[data-rce-estado]').textContent = 'Descarga el PDF y adjúntalo manualmente en WhatsApp.';
       }
     }
   });

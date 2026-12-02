@@ -25,9 +25,11 @@ final class ControladorVistaLibroSire
                                                                                                
         $filas = [];
         $clientes = $repo->listarClientesVisibles($filtro, true);
-        $idCliente = (int)($entrada['cliente'] ?? 0);
+        $idCliente = filter_var($entrada['cliente'] ?? 0,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+        if ($idCliente === false) { http_response_code(400); exit('Cliente no válido.'); }
         if ($idCliente > 0 && !asesconPuedeVerCliente($this->conexion, $idCliente)) {
-            $idCliente = 0;
+            http_response_code(403);
+            exit('Cliente no autorizado.');
         }
         $periodoBase = preg_replace('/\D+/', '', (string)($entrada['periodo'] ?? date('Ym'))) ?: date('Ym');
         if (isset($entrada['anio']) || isset($entrada['mes'])) {

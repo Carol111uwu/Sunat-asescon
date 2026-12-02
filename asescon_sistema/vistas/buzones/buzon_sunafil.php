@@ -196,4 +196,4 @@ $mensajeVacioBuzon = $bandejaVaciaConfirmada
 <script defer src="../../publico/js/buzones/exportar_notificaciones_sunafil.js?v=20261102_1"></script>
 <script src="../../publico/js/interfaz/tablas_adaptables.js?v=<?=(int)@filemtime(__DIR__.'/../../publico/js/interfaz/tablas_adaptables.js')?>"></script>
 <script defer src="<?=htmlspecialchars(asesconRecurso('publico/js/buzones/pdf_sunafil.js'))?>"></script>
-</body></html>
+<script src="<?= htmlspecialchars(asesconRecurso('publico/js/interfaz/visor_archivos.js'), ENT_QUOTES, 'UTF-8') ?>"></script></body></html>

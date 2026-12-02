@@ -69,6 +69,13 @@
     mostrarProceso();
     estado.textContent = texto;
   }
+  function tareaSeleccionada(tarea) {
+    const id = String(cliente.value), p = String(tarea?.mesConsulta || '');
+    return (id === '0' || id === String(tarea?.opcion?.value)) &&
+      [...cliente.options].some(o => Number(o.value)>0 && o.value===String(tarea?.opcion?.value)) &&
+      /^20\d{2}(0[1-9]|1[0-2])$/.test(p) && p.slice(0,4) === String(anio.value) &&
+      (esAnual() || p === periodo());
+  }
   function insertarEstado(etiqueta, resultado, clase, tarea, reintentar = false) {
     const elemento = document.createElement('li');
     elemento.className = clase;
@@ -85,7 +92,7 @@
       boton.textContent = `Reintentar solo mes ${mesNumero}`;
       boton.disabled = trabajando;
       boton.addEventListener('click', () => {
-        if (trabajando) return;
+        if (trabajando || !tareaSeleccionada(tarea)) return;
         reintentoSolicitado = tarea;
         formulario.requestSubmit();
       });
@@ -126,13 +133,13 @@
       const seguir = reanudarPausa;
       reanudarPausa = null;
       pausaSolicitada = false;
-      pausar.textContent = 'Pausar después del mes actual';
+      pausar.textContent = 'Pausar';
       seguir();
       mensaje('Continuando con el próximo mes pendiente.');
       return;
     }
     pausaSolicitada = !pausaSolicitada;
-    pausar.textContent = pausaSolicitada ? 'Cancelar pausa' : 'Pausar después del mes actual';
+    pausar.textContent = pausaSolicitada ? 'Cancelar pausa' : 'Pausar';
     mensaje(pausaSolicitada
       ? 'Se pausará al terminar la consulta actual. Los meses restantes quedarán disponibles para recuperar.'
       : 'Pausa cancelada. El lote continuará normalmente.');
@@ -151,7 +158,7 @@
     }
     if (trabajando && avisoSeleccion) {
       avisoSeleccion.hidden = false;
-      avisoSeleccion.textContent = 'Cambiaste los filtros. El lote actual sigue con su selección original; cuando termine, pulsa «Ver/consultar» para aplicar los nuevos filtros.';
+      avisoSeleccion.textContent = 'Cambiaste los filtros. El lote actual sigue con su selección original; cuando termine, pulsa «Consultar» para aplicar los nuevos filtros.';
     }
   }
   cliente.addEventListener('change', cambioSeleccion);
@@ -170,6 +177,7 @@
     if (trabajando) return;
     const reintento = reintentoSolicitado;
     reintentoSolicitado = null;
+    if (reintento && !tareaSeleccionada(reintento)) return;
     const urlResultados = reintento ? new URL(window.location.href) : urlVista();
     const loteRecuperacion = recuperacionSolicitada;
     recuperacionSolicitada = null;
@@ -211,8 +219,12 @@
         ? Array.from({length: anioConsultado === anioVigente ? Number(mesActual.slice(4)) : 12}, (_, indice) => anioElegido + String(indice + 1).padStart(2, '0'))
         : [periodoElegido];
                                                                                     
-      const tareas = reintento ? [reintento] : loteRecuperacion
+      const propuestas = reintento ? [reintento] : loteRecuperacion
         || opciones.flatMap(opcion => mesesElegidos.map(mesConsulta => ({opcion, mesConsulta})));
+      const tareas = [...new Map(propuestas.filter(tareaSeleccionada)
+        .filter(t => t.mesConsulta <= mesActual)
+        .map(t => [guardados.llave(t.opcion.value,t.mesConsulta),t])).values()];
+      if (!tareas.length) { mensaje('No hay meses por consultar.'); return; }
       const filas = await guardados.leer('RCE', {
         anio: anioElegido,
         id_cliente: reintento ? Number(reintento.opcion.value) : Number(clienteElegido)
@@ -250,7 +262,7 @@
       }
       consultar.textContent = 'Consultando…';
       registroPendientes?.marcarTodos(pendientes);
-      if (pausar) { pausar.hidden = pendientes.length <= 1; pausar.textContent = 'Pausar después del mes actual'; }
+      if (pausar) { pausar.hidden = pendientes.length <= 1; pausar.textContent = 'Pausar'; }
       let importados = 0, errores = 0, sinConfirmar = 0;
       progreso(reutilizados, reutilizados + pendientes.length, importados, errores, sinConfirmar, reutilizados);
       for (const tarea of pendientes) {
@@ -275,11 +287,11 @@
           if (error.pendiente === true) {
             sinConfirmar++;
             registroPendientes?.marcarTodos([tarea], 'sin_confirmar');
-            insertarEstado(etiqueta, `${String(error.message || error)} · Mes ${Number(tarea.mesConsulta.slice(4))} pendiente de confirmar (no se considera vacío). Puedes reintentar únicamente este mes.`, 'rce-pendiente', tarea, true);
+            insertarEstado(etiqueta, `${String(error.message || error)} · Por confirmar.`, 'rce-pendiente', tarea, true);
           } else {
             errores++;
             registroPendientes?.marcarTodos([tarea], 'error');
-            insertarEstado(etiqueta, `${String(error.message || error)} · No se recibió una confirmación válida. Puedes reintentar únicamente este mes.`, 'rce-error', tarea, true);
+            insertarEstado(etiqueta, `${String(error.message || error)} · Reintentar.`, 'rce-error', tarea, true);
           }
         }
         progreso(reutilizados + importados + errores + sinConfirmar, reutilizados + pendientes.length, importados, errores, sinConfirmar, reutilizados);
@@ -291,7 +303,7 @@
         try {
           await actualizarResultados(urlResultados, false);
         } catch (error) {
-          mensaje(resumen + ' Para cargar los resultados guardados, pulsa «Ver/consultar» de nuevo.');
+          mensaje(resumen + ' Para cargar los resultados guardados, pulsa «Consultar» de nuevo.');
         }
       }
     } catch (error) {
@@ -301,13 +313,13 @@
       trabajando = false;
       pausaSolicitada = false;
       reanudarPausa = null;
-      if (pausar) { pausar.hidden = true; pausar.textContent = 'Pausar después del mes actual'; }
+      if (pausar) { pausar.hidden = true; pausar.textContent = 'Pausar'; }
       consultar.disabled = false;
-      consultar.textContent = 'Ver/consultar';
+      consultar.textContent = 'Consultar';
       consultar.title = '';
       lista.querySelectorAll?.('.sire-reintentar-mes').forEach(boton => { boton.disabled = false; });
       registroPendientes?.actualizar();
-      if (avisoSeleccion && !avisoSeleccion.hidden) avisoSeleccion.textContent = 'La consulta terminó. Pulsa «Ver/consultar» para aplicar aquí los filtros que cambiaste.';
+      if (avisoSeleccion && !avisoSeleccion.hidden) avisoSeleccion.textContent = 'La consulta terminó. Pulsa «Consultar» para aplicar aquí los filtros que cambiaste.';
     }
   });
 

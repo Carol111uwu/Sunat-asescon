@@ -47,6 +47,7 @@
             if (type.includes('application/json')) {
                 const result = await response.json();
                 if (!response.ok || !result.ok) throw new Error(result.mensaje || 'No se pudo completar la consulta.');
+                if(binary&&Array.isArray(result.documentos))return result;
                 if (binary) throw new Error('SUNAT no devolvió el archivo esperado.');
                 return result;
             }
@@ -133,7 +134,7 @@
         mail.hidden = !canExecute || !row.ecmFormulario;
         mail.elements.destinatario.value = [...form.elements.id_cliente.options].find(o => o.value === client)?.dataset.correo || '';
         if (canExecute) {
-            for (const [type, label] of [['constancia', 'Ver constancia PDF'], ['casillas', 'Ver PDF de casillas'], ['anexos', 'Descargar anexos ZIP']]) {
+            for (const [type, label] of [['constancia', 'Ver constancia PDF'], ['casillas', 'Ver PDF de casillas'], ['anexos', 'Ver anexos']]) {
                 if ((type === 'constancia' && !row.ecmFormulario) || (type === 'casillas' && !row.ecmCasillas)) continue;
                 button(label, () => fileAction(type), actions);
             }
@@ -156,7 +157,11 @@
             detailStatus.textContent = 'Obteniendo el archivo oficial de SUNAT…';
             const file = await api({accion: 'documento', id_cliente: active.client, formulario: active.row.codFor, numero_orden: active.row.numOrd, tipo: type}, true);
             if (current !== active) return;
-            if (type === 'anexos') download(file);
+            if(type==='anexos'){
+                for(const b of actions.querySelectorAll('[data-archivo-pdf]'))b.remove();
+                for(const d of file.documentos||[]){const f={name:d.nombre,blob:new Blob([Uint8Array.from(atob(d.base64),c=>c.charCodeAt(0))],{type:d.tipo})};if(d.tipo==='application/pdf'){const b=button('Ver '+d.nombre,()=>{clearPdf();objectUrl=URL.createObjectURL(f.blob);pdf.src=objectUrl;pdf.hidden=false;},actions);b.dataset.archivoPdf='1';}const b=button('Descargar '+d.nombre,()=>download(f),actions);b.dataset.archivoPdf='1';}
+                detailStatus.textContent=(file.documentos||[]).length+' documentos'+((file.otros||[]).length?' · Otros formatos: '+file.otros.join(', '):'');return;
+            }
             else {
                 clearPdf(); objectUrl = URL.createObjectURL(file.blob); pdf.src = objectUrl; pdf.hidden = false;
                 for (const b of actions.querySelectorAll('[data-archivo-pdf]')) b.remove();

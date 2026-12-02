@@ -27,7 +27,10 @@
       tabla.hidden = true;
       cuerpo.replaceChildren();
       try {
-        const filas = await leer(libro);
+        const prefijo = libro.toLowerCase();
+        const cliente = document.getElementById(prefijo+'Cliente');
+        const anio = document.getElementById(prefijo+'Anio');
+        const filas = await leer(libro, {id_cliente:Number(cliente?.value || 0),anio:String(anio?.value || '')});
         if (actual !== solicitud) return;
         const grupos = new Map();
         for (const fila of filas) {

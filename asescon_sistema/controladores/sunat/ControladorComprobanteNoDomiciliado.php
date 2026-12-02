@@ -48,42 +48,7 @@ final class ControladorComprobanteNoDomiciliado
 
     public function generarZip(array $p): never
     {
-        if (!asesconValidarCsrf((string)($p['csrf_token'] ?? ''), 'csrf_nodomic')) {
-            asesconRedirigir('vistas/sunat/comprobantes_no_domiciliados.php', ['error' => 'csrf']);
-        }
-        asesconExigirPermiso($this->conexion, 'NO_DOMICILIADOS', 'ejecutar');
-        if (!class_exists('ZipArchive')) {
-            asesconRedirigir('vistas/sunat/comprobantes_no_domiciliados.php', ['error' => 'zip']);
-        }
-        $filas = (new ComprobanteNoDomiciliado($this->conexion))->listar(asesconFiltroClientesSql($this->conexion, 'c'));
-        $tmp = tempnam(sys_get_temp_dir(), 'asescon_nd_');
-        if ($tmp === false) {
-            throw new RuntimeException('No se pudo preparar el ZIP.');
-        }
-        $zip = new ZipArchive();
-        if ($zip->open($tmp, ZipArchive::OVERWRITE) !== true) {
-            @unlink($tmp);
-            throw new RuntimeException('No se pudo crear el ZIP.');
-        }
-        $fh = fopen('php://temp', 'w+');
-        fwrite($fh, "\xEF\xBB\xBF");
-        fputcsv($fh, ['RUC CLIENTE','CLIENTE','TIPO','SERIE','NUMERO','FECHA','PROVEEDOR','PAIS','MONEDA','IMPORTE','IMPUESTO','ESTADO'], ';');
-        foreach ($filas as $d) {
-            fputcsv($fh, [$d['ruc'],$d['razon_social'],$d['tipo_comprobante'],$d['serie'],$d['numero'],$d['fecha_emision'],$d['proveedor'],$d['pais'],$d['moneda'],$d['importe'],$d['impuesto'],$d['estado']], ';');
-        }
-        rewind($fh);
-        $csv = stream_get_contents($fh);
-        fclose($fh);
-        $zip->addFromString('comprobantes_no_domiciliados.csv', (string)$csv);
-        $zip->addFromString('LEEME.txt', "Archivo generado por ASESCON para revisión y preparación de datos. Debe validarse contra la estructura oficial SUNAT vigente antes de una carga o presentación.\r\n");
-        $zip->close();
-        $nombre = 'respaldo_no_domiciliados_' . date('Ymd_His') . '.zip';
-        header('Content-Type: application/zip');
-        header('Content-Disposition: attachment; filename="' . $nombre . '"');
-        header('Content-Length: ' . filesize($tmp));
-        readfile($tmp);
-        @unlink($tmp);
-        exit;
+        http_response_code(410);exit('Recarga la página para abrir el Excel.');
     }
 }
 

@@ -78,6 +78,18 @@ try {
         exit;
     }
 
+    if (($_GET['datos'] ?? '') === '1') {
+        require_once __DIR__ . '/../../servicios/sunat/CamposRegistroSire.php';
+        if ($esPdf) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['documento'=>CamposRegistroSire::documento($registro,'RVIE'),'nombre'=>$documento->nombreArchivo().'.pdf'],JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+            exit;
+        }
+        [$titulo,$subtitulo,$cabeceras,$filas,$tipos,$hoja] = $documento->datosExcel();
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['titulo'=>$titulo,'subtitulo'=>$subtitulo,'cabeceras'=>$cabeceras,'filas'=>$filas,'tipos'=>$tipos,'hoja'=>$hoja,'nombre'=>$documento->nombreArchivo().'.xlsx'], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
     $bytes = $esPdf ? $documento->pdf() : $documento->excel();
     $disposicion = $esPdf && ($_GET['vista'] ?? '') === 'previa' ? 'inline' : 'attachment';
     header('Content-Type: ' . ($esPdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'));
