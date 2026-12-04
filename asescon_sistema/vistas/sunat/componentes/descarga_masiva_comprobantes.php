@@ -10,7 +10,7 @@
       <label>Tipo de archivo<select name="tipo_archivo"><option>PDF</option><option>XML</option><option>CDR</option></select></label>
       <label>Lista CSV o XLSX<input type="file" name="lista" accept=".csv,.xlsx" required></label>
     </div>
-    <div class="form-actions"><a class="reference-btn" download href="<?php echo htmlspecialchars(asesconUrl('publico/plantillas/comprobantes_masivos.csv'));?>">Descargar plantilla</a><button class="primary-btn">Ver documentos</button></div>
+    <div class="form-actions"><button type="button" class="reference-btn" data-export-plantilla="ruc_emisor,tipo_documento,serie,numero" data-filename="comprobantes_masivos">Ver plantilla Excel</button><button class="primary-btn">Ver documentos</button></div>
   </form>
 </section>
 <?php endif;?>

@@ -187,7 +187,7 @@ $historialUrl=static function(array $cambios=[]) use ($idCliente,$anio,$mes,$his
 <script src="../../publico/js/navegacion/menu_lateral.js"></script>
 <script src="../../publico/js/navegacion/busqueda_clientes.js?v=20261014_1"></script>
 <script src="../../publico/js/navegacion/menu_movil.js"></script>
-<script src="../../publico/js/interfaz/componentes_interfaz.js?v=20260916_1"></script>
+<script src="../../publico/js/interfaz/componentes_interfaz.js?v=20261204_1"></script>
 <script src="../../publico/js/sunat/sincronizacion_sire.js"></script>
 <script src="../../publico/js/sunat/panel_sire.js?v=<?= (int)@filemtime(__DIR__.'/../../publico/js/sunat/panel_sire.js') ?>"></script>
 <script src="../../publico/js/interfaz/tablas_adaptables.js?v=<?= (int)@filemtime(__DIR__.'/../../publico/js/interfaz/tablas_adaptables.js') ?>"></script>

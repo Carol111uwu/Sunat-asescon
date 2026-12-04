@@ -119,7 +119,7 @@ $urlSeccion=static function(string $nombre,int $p=1)use($idCliente,$anio,$mes,$d
    </section>
    <section class="reference-panel spot-list-card">
     <div class="spot-card-header"><div><h2>Constancias disponibles</h2><p>Información importada de archivos, sin confirmación de SUNAT en tiempo real.</p></div>
-    <button type="button" class="reference-btn" data-export-table="#tablaDetracciones" data-filename="detracciones_spot_importadas" <?=!$filas?'disabled':''?>>Exportar CSV</button></div>
+    <button type="button" class="reference-btn" data-export-table="#tablaDetracciones" data-filename="detracciones_spot_importadas" <?=!$filas?'disabled':''?>>Ver Excel</button></div>
     <?php if($empresaActual):?><div class="spot-company-heading"><span>Empresa <?=$pagina?> de <?=$totalEmpresas?></span><strong><?=$h($empresaActual['razon_social'])?></strong><small>RUC <?=$h($empresaActual['ruc'])?></small></div><?php endif;?>
     <form method="get" class="spot-date-filters">
      <input type="hidden" name="seccion" value="consultas"><input type="hidden" name="cliente" value="<?=$idCliente?>">
@@ -156,7 +156,7 @@ $urlSeccion=static function(string $nombre,int $p=1)use($idCliente,$anio,$mes,$d
    <section class="reference-panel">
     <h2>Preparación de pagos de detracciones</h2>
     <p class="spot-paragraph">Los comprobantes del RCE/SIRE pueden ayudarte a preparar una lista. <strong>La existencia de una factura no determina por sí sola que esté sujeta a detracción.</strong> La tasa, el código SPOT y la obligación deben ser revisados por tu contador antes de utilizar SUNAT.</p>
-    <div class="spot-warning">ASESCON prepara un <strong>borrador CSV interno</strong>, no un archivo de pago masivo homologado por SUNAT. No realiza depósitos, no solicita datos bancarios ni envía pagos automáticamente.</div>
+    <div class="spot-warning"><strong>Estimación para revisión.</strong> No realiza depósitos ni genera un archivo de pago masivo SUNAT.</div>
     <?php if(!$idCliente):?><p class="notice">Selecciona una sola empresa arriba para ver sus comprobantes RCE. En esta sección no se mezclan comprobantes de clientes diferentes.</p>
     <?php else:
       $candidatos=$ctrl->candidatosRce($idCliente,$periodo);
@@ -164,9 +164,9 @@ $urlSeccion=static function(string $nombre,int $p=1)use($idCliente,$anio,$mes,$d
     ?>
       <div class="spot-actions spot-draft-toolbar"><label>Código o concepto SPOT (según SUNAT)<input type="text" id="spotConcepto" maxlength="80" placeholder="Revisar en SUNAT"></label>
        <label>Porcentaje estimado (%)<input type="number" id="spotPorcentaje" step="0.01" min="0.01" max="100" placeholder="Ej. 12.00"></label>
-       <button class="reference-btn primary" type="button" id="spotExportarBorrador" disabled>Exportar borrador CSV</button></div>
-      <p class="spot-footnote" id="spotSeleccionResumen" role="status">Marca los CPE para preparar un borrador. Ninguno está marcado.</p>
-      <?php if($limitado):?><p class="notice">Hay más de 500 comprobantes. Para preparar el resto, selecciona otro mes y exporta sus borradores por partes.</p><?php endif;?>
+       <button class="reference-btn primary" type="button" id="spotExportarBorrador" disabled>Ver Excel</button></div>
+      <p class="spot-footnote" id="spotSeleccionResumen" role="status">Selecciona los comprobantes que deseas revisar.</p>
+      <?php if($limitado):?><p class="notice">Se muestran los primeros 500 comprobantes. Selecciona otro mes para revisar más registros.</p><?php endif;?>
       <div class="table-container"><table class="spot-table spot-candidate-table" id="spotCandidatos">
        <thead><tr><th>Elegir</th><th>Período</th><th>Emisión</th><th>Comprobante</th><th>Proveedor</th><th>Total CPE</th></tr></thead><tbody>
         <?php if(!$candidatos):?><tr><td colspan="6"><div class="reference-empty">No hay compras registradas en este período.</div></td></tr><?php endif;?>
@@ -201,7 +201,7 @@ $urlSeccion=static function(string $nombre,int $p=1)use($idCliente,$anio,$mes,$d
  <script src="../../publico/js/navegacion/menu_lateral.js"></script>
  <script src="../../publico/js/navegacion/busqueda_clientes.js?v=20261014_1"></script>
  <script src="../../publico/js/navegacion/menu_movil.js"></script>
- <script src="../../publico/js/interfaz/componentes_interfaz.js?v=20260915_3"></script>
+ <script src="../../publico/js/interfaz/componentes_interfaz.js?v=20261204_1"></script>
  <script src="../../publico/js/interfaz/tablas_adaptables.js?v=<?= (int)@filemtime(__DIR__.'/../../publico/js/interfaz/tablas_adaptables.js') ?>"></script>
  <script src="../../publico/js/sunat/detracciones_spot.js?v=<?= (int)@filemtime(__DIR__.'/../../publico/js/sunat/detracciones_spot.js') ?>"></script>
 </body></html>

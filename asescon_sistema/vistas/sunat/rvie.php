@@ -56,7 +56,7 @@ if (($_GET['fragmento'] ?? '') === 'resultados') {
       <?php
       $avisoModulo = [
           'etiqueta' => 'API SIRE: propuesta RVIE',
-          'descripcion' => 'Ventas obtenidas mediante consulta a SUNAT SIRE. Se muestran los datos guardados y se consultan los períodos pendientes; la aceptación y generación del registro no se realizan aquí.',
+          'descripcion' => 'Consulta ventas y períodos pendientes. Para aceptar o generar el registro, ingresa a SUNAT.',
       ];
       require __DIR__ . '/../componentes/estado_integracion.php';
       ?>

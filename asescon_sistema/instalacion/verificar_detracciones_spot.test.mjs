@@ -32,9 +32,9 @@ test('Importaciones transaccionales y deduplicadas, sin borrar la tabla anterior
   assert.doesNotMatch(sql,/(?:DROP|TRUNCATE|DELETE FROM)\s+detracciones/i);
 });
 
-test('Botón Exportar borrador responde a selección y valida concepto/porcentaje',()=>{
+test('Vista Excel de estimaciones valida selección, concepto y porcentaje',async()=>{
   const codigo=read('publico/js/sunat/detracciones_spot.js');
-  function evento(){return {eventos:new Map(),addEventListener(e,fn){this.eventos.set(e,fn)},emit(e){this.eventos.get(e)?.()}}}
+  function evento(){return {eventos:new Map(),addEventListener(e,fn){this.eventos.set(e,fn)},emit(e){return this.eventos.get(e)?.()}}}
   const pick={...evento(),checked:false,dataset:{registro:JSON.stringify({periodo:'202610',fecha_emision:'2026-10-02',tipo_comprobante:'01',serie:'F001',numero:'17',ruc_proveedor:'20123456789',razon_social_proveedor:'Prueba',importe_total:'100.00'})}};
   const boton={...evento(),disabled:true};
   const concepto={...evento(),value:''};
@@ -51,7 +51,7 @@ test('Botón Exportar borrador responde a selección y valida concepto/porcentaj
     },
     URL:{createObjectURL(){return 'blob:prueba'},revokeObjectURL(){}},
     Blob:BlobMock,
-    window:{setTimeout(fn){fn()}},
+    window:{AsesconAbrirVisor:async()=>({tabla(data){click.push(data)}})},
     Date
   });
   assert.equal(boton.disabled,true);
@@ -59,8 +59,10 @@ test('Botón Exportar borrador responde a selección y valida concepto/porcentaj
   concepto.value='009';concepto.emit('input');
   porcentaje.value='12.00';porcentaje.emit('input');
   assert.equal(boton.disabled,false);
-  boton.emit('click');
+  await boton.emit('click');
   assert.equal(click.length,1);
-  assert.match(click[0][1],/borrador_sin_pago/);
-  assert.match(resumen.textContent,/No se ha pagado ni enviado/);
+  assert.equal(click[0].nombre,'detracciones_estimadas.xlsx');
+  assert.equal(click[0].rows[0][10],'12.00');
+  assert.equal(click[0].rows[0][11],'ESTIMACIÓN SIN PAGO');
+  assert.match(click[0].subtitle,/No se realizó ningún pago/);
 });

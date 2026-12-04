@@ -26,18 +26,13 @@
     const valido = n > 0 && concepto?.value.trim() && Number.isFinite(tasa) && tasa > 0 && tasa <= 100 && /^\d{1,3}(?:\.\d{1,2})?$/.test(porcentaje.value.trim());
     boton.disabled = !valido;
     if (resumen) resumen.textContent = n
-      ? `${n} CPE seleccionado(s). ${valido ? 'Borrador listo para exportar; revisar porcentaje y operación antes de pagar.' : 'Indica código/concepto y porcentaje válido (0–100) para exportar.'}`
-      : 'Marca los CPE para preparar un borrador. Ninguno está marcado.';
+      ? `${n} CPE seleccionado(s). ${valido ? 'Estimación lista. Revisa antes de pagar.' : 'Ingresa el concepto y un porcentaje válido.'}`
+      : 'Selecciona los comprobantes.';
   }
   controles.forEach(c => c.addEventListener('change', actualizar));
   [concepto, porcentaje].forEach(c => c?.addEventListener('input', actualizar));
 
-  const seguroCsv = valor => {
-    let texto = String(valor ?? '');
-    if (/^[\s]*[=+@\t\r-]/.test(texto)) texto = "'" + texto;
-    return '"' + texto.replace(/"/g, '""') + '"';
-  };
-  boton.addEventListener('click', () => {
+  boton.addEventListener('click', async () => {
     actualizar();
     if (boton.disabled) return;
     const tasa = Number(porcentaje.value);
@@ -47,16 +42,14 @@
       const d = JSON.parse(input.dataset.registro || '{}');
       const total = Number(d.importe_total);
       const importe = Number.isFinite(total) && total > 0 ? (Math.round(total * tasa) / 100).toFixed(2) : '';
-      return [d.periodo, d.fecha_emision, d.tipo_comprobante, d.serie, d.numero, d.ruc_proveedor, d.razon_social_proveedor, d.importe_total, nombre, tasa.toFixed(2), importe, 'BORRADOR SIN PAGO'];
+      return [d.periodo, d.fecha_emision, d.tipo_comprobante, d.serie, d.numero, d.ruc_proveedor, d.razon_social_proveedor, d.importe_total, nombre, tasa.toFixed(2), importe, 'ESTIMACIÓN SIN PAGO'];
     });
-    const contenido = '\uFEFF' + [cabeceras, ...filas].map(row => row.map(seguroCsv).join(';')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([contenido], {type:'text/csv;charset=utf-8'}));
-    const enlace = document.createElement('a');
-    enlace.href = url;
-    enlace.download = 'detracciones_borrador_sin_pago_' + new Date().toISOString().slice(0, 10) + '.csv';
-    enlace.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    if (resumen) resumen.textContent = 'Borrador descargado. No se ha pagado ni enviado nada a SUNAT; verifica el código SPOT y tasa con un responsable.';
+    boton.disabled = true;
+    try {
+      const visor = await window.AsesconAbrirVisor();
+      visor.tabla({head:cabeceras,rows:filas,title:'Detracciones estimadas',subtitle:'Pendiente de revisión. No se realizó ningún pago.',nombre:'detracciones_estimadas.xlsx'});
+    } catch(e) { if(resumen) resumen.textContent='No se pudo preparar el Excel. Vuelve a intentar.'; }
+    finally { actualizar(); }
   });
   actualizar();
 })();

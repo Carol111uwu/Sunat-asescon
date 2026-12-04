@@ -1,5 +1,5 @@
 <?php if (!isset($seccionClientes, $conexion)) { http_response_code(404); exit; } ?>
-<?php $avisoModulo = ['etiqueta'=> 'Seguimiento de entregables', 'descripcion'=> 'El módulo conserva listado y metadatos de informes. La generación PDF integral desde tareas y comentarios todavía no está disponible.']; require __DIR__ . '/../../componentes/estado_integracion.php'; ?>
+<?php $avisoModulo = ['etiqueta'=> 'Seguimiento de entregables', 'descripcion'=> 'Consulta y registra informes. La generación automática de informes aún no está disponible.']; require __DIR__ . '/../../componentes/estado_integracion.php'; ?>
 <div class="page-header"><div><h2>Informe para Cliente</h2><p>Consulta el seguimiento de informes por cliente.</p></div></div>
 <section class="reference-panel report-filter-card"><h2 class="reference-section-title">▤ Filtros del Informe</h2><form method="get" class="report-filter-grid">
 <label class="reference-field"><span>Cliente *</span><select name="id_cliente" required><option value="">Seleccionar cliente</option><?php foreach($clientes as $c):?><option value="<?php echo (int)$c['id_cliente'];?>" <?php echo $filtros['id_cliente']===(int)$c['id_cliente']?'selected':'';?>><?php echo htmlspecialchars($c['razon_social'].' · '.$c['ruc']);?></option><?php endforeach;?></select></label>

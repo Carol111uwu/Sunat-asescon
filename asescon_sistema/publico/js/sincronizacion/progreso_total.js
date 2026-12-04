@@ -22,7 +22,8 @@
  const periodosVisibles=()=>periodo.value==='todos'||/^anio_20\d{2}$/.test(periodo.value)
   ?(datos?.periodos_sire||[]):[periodo.value];
  const estados={COMPLETADO:'Completado',PROCESANDO:'Consultando',PENDIENTE:'Pendiente',ERROR:'Error'};
- const abiertos=new Set();let datos=null,empresaSeleccionada='todos',cargando=false,control=null,revision=0;
+ const abiertos=new Set();let datos=null,empresaSeleccionada='todos',cargando=false,control=null,revision=0,paginaEmpresas=1;
+ const porPagina=10;
  const numero=n=>Math.max(0,Number(n)||0);
  const nodo=(tag,valor,clase)=>{const e=document.createElement(tag);if(valor!==undefined)e.textContent=String(valor);if(clase)e.className=clase;return e;};
  const etiqueta=(valor,tipo)=>nodo('span',valor,'sync-etiqueta '+tipo);
@@ -45,24 +46,25 @@
    visibles++;
    const b=nodo('button',nombreEmpresa(c),'sync-empresa-opcion');b.type='button';b.setAttribute('role','option');
    b.setAttribute('aria-selected',String(empresaSeleccionada===String(c.id_cliente)));
-   b.addEventListener('click',()=>{empresaSeleccionada=String(c.id_cliente);botonEmpresa.textContent='Empresa · '+(c.razon_social||c.nombre||c.ruc)+' ▾';abrirSelector(false);pintar();});
+   b.addEventListener('click',()=>{empresaSeleccionada=String(c.id_cliente);paginaEmpresas=1;botonEmpresa.textContent='Empresa · '+(c.razon_social||c.nombre||c.ruc)+' ▾';abrirSelector(false);pintar();});
    frag.append(b);
   }
   if(!visibles)frag.append(nodo('p','No hay empresas con esa búsqueda.','reference-subtle'));
   opciones.replaceChildren(frag);
  }
  botonEmpresa.addEventListener('click',()=>abrirSelector(panelEmpresa.hidden));
- $('syncTodas').addEventListener('click',()=>{empresaSeleccionada='todos';botonEmpresa.textContent='Empresas · Todas ▾';busqueda.value='';abrirSelector(false);pintar();});
+ $('syncTodas').addEventListener('click',()=>{empresaSeleccionada='todos';paginaEmpresas=1;botonEmpresa.textContent='Empresas · Todas ▾';busqueda.value='';abrirSelector(false);pintar();});
  busqueda.addEventListener('input',pintarOpciones);
  document.addEventListener('click',e=>{if(!e.target.closest('.sync-empresa-selector'))abrirSelector(false);});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')abrirSelector(false);});
  periodo.addEventListener('change',()=>{
+  paginaEmpresas=1;
   if(datos&&anioSeleccionado()!==Number(datos.anio_consulta)){
    estado.textContent='Cargando el historial del año '+anioSeleccionado()+'…';
    cargar(true);
   }else pintar();
  });
- modulo.addEventListener('change',pintar);
+ modulo.addEventListener('change',()=>{paginaEmpresas=1;pintar();});
  function actualizarPeriodos(){
   const actual=periodo.value;const frag=document.createDocumentFragment();
   const hoy=fechaLima();
@@ -101,9 +103,10 @@
    const row=nodo('tr');row.append(nodo('td',f.periodo_texto||mesTexto(f.periodo)));
    const e=nodo('td');e.append(etiqueta(f.etiqueta,f.clase));row.append(e);
    row.append(nodo('td',f.registros===null?'—':numero(f.registros)),nodo('td',f.actualizado_en||'—'),nodo('td',f.detalle||'','sync-detalle'));
+   [...row.cells].forEach((c,i)=>c.dataset.label=['Mes / Año','Estado','Registros','Actualizado','Detalle'][i]);
    body.append(row);
   }
-  if(!filas.length){const row=nodo('tr'),cell=nodo('td','No hay resultados ni trabajos programados para este filtro.','reference-subtle');cell.colSpan=5;row.append(cell);body.append(row);}
+  if(!filas.length){const row=nodo('tr'),cell=nodo('td','No hay consultas para este filtro.','reference-subtle');cell.colSpan=5;row.append(cell);body.append(row);}
   t.append(head,body);caja.append(t);return caja;
  }
  function filaTrabajo(t){
@@ -123,14 +126,14 @@
    if(trabajo&&['PENDIENTE','PROCESANDO','ERROR'].includes(trabajo.estado)&&!completo){
     const f=filaTrabajo(trabajo);f.periodo=p;f.periodo_texto=mesTexto(p);
     f.registros=tiene?numero(guardado.registros):null;
-    f.detalle=(tiene?'Hay un resultado temporal disponible. ':'')+f.detalle;
+    f.detalle=(tiene?'Se conserva la consulta anterior. ':'')+f.detalle;
     return f;
    }
    if(tiene)return {periodo:p,periodo_texto:mesTexto(p),etiqueta:completo?(numero(guardado.registros)===0?'Consultado · sin comprobantes':'Consultado'):'Consultar nuevamente mes actual',
     clase:completo?'ok':'aviso',registros:guardado.registros,actualizado_en:actualizado.replace(' ',' · '),
-    detalle:numero(guardado.registros)===0?'Consulta realizada: SUNAT devolvió 0 comprobantes.':(completo?'Consulta del período completada.':'Falta una consulta confirmada de hoy.')};
+    detalle:numero(guardado.registros)===0?'SUNAT confirmó que no hay comprobantes.':(completo?'Consulta completada.':'Pendiente de actualizar hoy.')};
    return {periodo:p,periodo_texto:mesTexto(p),etiqueta:'Sin resultado',clase:'pendiente',registros:null,actualizado_en:'—',
-    detalle:'Todavía no hay una consulta completada para este mes. No significa que SUNAT tenga 0 comprobantes.'};
+    detalle:'Consulta del mes aún no confirmada.'};
   });
  }
  function filasBuzon(id,codigo,trabajos){
@@ -141,7 +144,7 @@
    const cantidad=numero(guardados[p]);
    return {periodo:p,periodo_texto:mesTexto(p),etiqueta:cantidad?'Notificaciones obtenidas':'Sin notificaciones registradas',
     clase:cantidad?'ok':'pendiente',registros:cantidad||null,actualizado_en:'—',
-    detalle:cantidad?'Notificaciones recibidas durante las consultas.':'No hay resultados de este mes. Esto NO confirma que la bandeja oficial esté vacía.'};
+    detalle:cantidad?'Avisos registrados.':'Sin avisos registrados. Consulta oficial no confirmada.'};
   });
   if((periodo.value==='todos'||/^anio_/.test(periodo.value))&&trabajos.length)filas.unshift(...trabajos.map(filaTrabajo));
   if(trabajo&&periodo.value!=='todos'&&!/^anio_/.test(periodo.value)&&['PENDIENTE','PROCESANDO'].includes(trabajo.estado)){
@@ -164,13 +167,15 @@
   if(!datos)return;
   const foco=document.activeElement?.dataset.syncFocus;
   const seleccionados=modulosSeleccionados();const fragmento=document.createDocumentFragment();let visibles=0;
-  for(const empresa of listaEmpresas()){
+  const empresas=listaEmpresas().filter(e=>seleccionados.some(c=>e.id_cliente===0?['PADRON_RUC','SSCO'].includes(c):!['PADRON_RUC','SSCO'].includes(c)));
+  const paginas=Math.max(1,Math.ceil(empresas.length/porPagina));paginaEmpresas=Math.min(paginaEmpresas,paginas);
+  for(const empresa of empresas.slice((paginaEmpresas-1)*porPagina,paginaEmpresas*porPagina)){
    const modulosPermitidos=empresa.id_cliente===0?['PADRON_RUC','SSCO']:['RVIE','RCE','DECLARACIONES','SOL','SUNAFIL'];
    const codigos=orden.filter(c=>seleccionados.includes(c)&&modulosPermitidos.includes(c));if(!codigos.length)continue;
    visibles++;
    const title=nodo('div',undefined,'sync-empresa-titulo'),ident=nodo('div',undefined,'sync-identidad');
    ident.append(nodo('strong',empresa.nombre),nodo('small',empresa.id_cliente===0?'Padrones comunes':'RUC '+(empresa.ruc||'no disponible')));
-   const avance=nodo('div',undefined,'sync-empresa-avance');avance.append(nodo('strong',numero(empresa.finalizados)+' / '+numero(empresa.total)),nodo('small','trabajos finalizados'));
+   const avance=nodo('div',undefined,'sync-empresa-avance');avance.append(nodo('strong',numero(empresa.finalizados)+' / '+numero(empresa.total)),nodo('small','consultas terminadas'));
    title.append(ident,contadores(empresa),avance);
    const card=desplegable('empresa-'+empresa.id_cliente,title,'sync-empresa');card.querySelector('summary').dataset.syncFocus='empresa-'+empresa.id_cliente;
    const contenido=nodo('div',undefined,'sync-empresa-contenido');
@@ -185,7 +190,7 @@
        ['SOL','SUNAFIL'].includes(codigo)?filasBuzon(String(empresa.id_cliente),codigo,trabajos):trabajos.map(filaTrabajo);
     const titleModulo=nodo('div',undefined,'sync-modulo-titulo');titleModulo.append(nodo('strong',etiquetas[codigo]),etiqueta(
      ['RVIE','RCE'].includes(codigo)?filas.filter(f=>f.clase==='ok').length+' de '+filas.length+' meses consultados':
-     ['SOL','SUNAFIL'].includes(codigo)?filas.filter(f=>f.clase==='ok').length+' meses con avisos':trabajos.length+' trabajos','proceso'));
+     ['SOL','SUNAFIL'].includes(codigo)?filas.filter(f=>/^20\d{4}$/.test(f.periodo)&&f.clase==='ok'&&f.registros>0).length+' meses con avisos':trabajos.length+' trabajos','proceso'));
     if(codigo==='SOL'&&trabajos.some(t=>t.advertencia))titleModulo.append(etiqueta('PDF pendientes de descargar','aviso'));
     const bloque=desplegable('modulo-'+empresa.id_cliente+'-'+codigo,titleModulo,'sync-modulo');
     const dentro=nodo('div',undefined,'sync-modulo-contenido');
@@ -195,21 +200,22 @@
    card.append(contenido);fragmento.append(card);
   }
   lista.replaceChildren(fragmento);$('syncSinResultados').hidden=visibles>0;
+  const nav=$('syncPaginacion');if(nav){nav.hidden=paginas<=1;nav.replaceChildren();if(paginas>1){const crear=(texto,p,disabled)=>{const b=nodo('button',texto,'reference-btn');b.type='button';b.disabled=disabled;b.addEventListener('click',()=>{paginaEmpresas=p;pintar();lista.querySelector('summary')?.focus();});return b;};nav.append(crear('Anterior',paginaEmpresas-1,paginaEmpresas===1),nodo('span',`Página ${paginaEmpresas} de ${paginas} · ${empresas.length} resultados`),crear('Siguiente',paginaEmpresas+1,paginaEmpresas===paginas));}}
   if(foco)lista.querySelector(`[data-sync-focus="${foco}"]`)?.focus({preventScroll:true});
  }
  function resumen(d){
   datos=d;actualizarPeriodos();pintarOpciones();
   const total=numero(d.total),terminados=numero(d.finalizados);
   barra.hidden=total===0;barra.value=numero(d.porcentaje);
-  estado.textContent=total===0?'Sin trabajos nuevos en el período seleccionado. Puedes realizar una consulta desde el módulo correspondiente.':
-   d.pausado?'Sincronización pausada · '+terminados+' de '+total+' trabajos finalizados.':
-   terminados===total?(numero(d.errores)?'Lote finalizado con incidencias.':'Lote finalizado: datos disponibles.'):
-   'Trabajos finalizados: '+terminados+' de '+total+' ('+numero(d.porcentaje)+'%).';
+  estado.textContent=total===0?'Sin consultas nuevas para este período.':
+   d.pausado?'Sincronización pausada · '+terminados+' de '+total+' consultas terminadas.':
+   terminados===total?(numero(d.errores)?'Consultas terminadas con errores.':'Consultas terminadas.'):
+   'Consultas terminadas: '+terminados+' de '+total+' ('+numero(d.porcentaje)+'%).';
   cifras.replaceChildren(contadores(d));
-  $('syncCronEstado').textContent=(d.cron_activo?'Cron de sincronización total activo':'Cron de sincronización total sin señal reciente')+(d.ultima_senal?' · '+d.ultima_senal:'');
+  $('syncCronEstado').textContent=(d.cron_activo?'Consultas automáticas activas':'Servicio sin actividad reciente')+(d.ultima_senal?' · '+d.ultima_senal:'');
   aviso.textContent=d.pausado?'Se detuvo la asignación de nuevas tareas. Los datos existentes se conservan.':
-   !d.cron_activo&&d.runtime_preparado===false?'El cron total no puede arrancar: falta confirmar el entorno privado de Python/Playwright (RUNTIME_OK). Revisa la instalación antes de volver a ejecutar.':
-   !d.cron_activo&&numero(d.pendientes)+numero(d.procesando)>0?'Hay pendientes, pero el cron total no está activo. La tarea exclusiva del Buzón SOL no procesa ventas/compras.':
+   !d.cron_activo&&d.runtime_preparado===false?'El servicio automático no está listo. Solicita revisión técnica.':
+   !d.cron_activo&&numero(d.pendientes)+numero(d.procesando)>0?'Hay consultas pendientes. El servicio automático no está activo.':
    d.sin_avance_reciente?'Hay trabajos sin avance reciente. Abre la empresa para ver el estado.':'';
   aviso.hidden=!aviso.textContent;
   const solicitar=document.querySelector('[data-sync-solicitar]');if(solicitar)solicitar.disabled=Boolean(d.pausado);

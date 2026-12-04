@@ -79,7 +79,7 @@ $mensajeVacioBuzon = $bandejaVaciaConfirmada
 <main class="main-content"><?php require __DIR__.'/../componentes/barra_superior.php';?>
 <section class="content buzon-renovado">
 <div class="page-header"><div><h1>✉ Buzón SUNAFIL</h1><p>Consulta la casilla de empleadores y controla los requerimientos guardados.</p></div>
-<div class="reference-head-actions"><a class="reference-btn" href="?<?=$escBuzon(http_build_query(array_replace($parametrosGuardados,['id_cliente'=>0,'empresa'=>$idCliente ?: $empresaGuardada])))?>">Ver todas</a><button type="button" class="reference-btn" data-refresh>Actualizar lista</button><button type="button" class="reference-btn" id="exportarBuzonSunafilCsv">Exportar lista (CSV)</button><?php if ((int)($idCliente ?: ($cliente_pagina['id_cliente'] ?? 0)) > 0): ?><a class="reference-btn" href="../../api/buzones/exportar_excel.php?<?=htmlspecialchars(http_build_query(['buzon'=>'SUNAFIL','categoria'=>$categoria,'id_cliente'=>(int)($idCliente ?: ($cliente_pagina['id_cliente'] ?? 0)),'tipo'=>$tipo,'estado'=>$estado,'desde'=>$desde,'hasta'=>$hasta]), ENT_QUOTES)?>">Excel de esta empresa (hasta 100 filas)</a><?php endif; ?></div></div>
+<div class="reference-head-actions"><a class="reference-btn" href="?<?=$escBuzon(http_build_query(array_replace($parametrosGuardados,['id_cliente'=>0,'empresa'=>$idCliente ?: $empresaGuardada])))?>">Ver todas</a><button type="button" class="reference-btn" data-refresh>Actualizar lista</button><button type="button" class="reference-btn" id="exportarBuzonSunafilCsv">Ver Excel de esta página</button><?php if ((int)($idCliente ?: ($cliente_pagina['id_cliente'] ?? 0)) > 0): ?><a class="reference-btn" href="../../api/buzones/exportar_excel.php?<?=htmlspecialchars(http_build_query(['buzon'=>'SUNAFIL','categoria'=>$categoria,'id_cliente'=>(int)($idCliente ?: ($cliente_pagina['id_cliente'] ?? 0)),'tipo'=>$tipo,'estado'=>$estado,'desde'=>$desde,'hasta'=>$hasta]), ENT_QUOTES)?>">Excel de esta empresa (hasta 100 filas)</a><?php endif; ?></div></div>
 
 
 <section class="reference-panel buzon-comando" aria-labelledby="tituloConsultarSunafil">
@@ -189,11 +189,11 @@ $mensajeVacioBuzon = $bandejaVaciaConfirmada
 <script src="../../publico/js/navegacion/menu_lateral.js"></script>
 <script src="../../publico/js/navegacion/busqueda_clientes.js?v=20261014_1"></script>
 <script src="../../publico/js/navegacion/menu_movil.js"></script>
-<script src="../../publico/js/interfaz/componentes_interfaz.js?v=20260915_3"></script>
+<script src="../../publico/js/interfaz/componentes_interfaz.js?v=20261204_1"></script>
 <link rel="stylesheet" href="<?=htmlspecialchars(asesconUrl('publico/css/modulos/buzon_navegador.css'))?>?v=<?=(int)@filemtime(__DIR__.'/../../publico/css/modulos/buzon_navegador.css')?>">
 
 <script defer src="<?=htmlspecialchars(asesconRecurso('publico/js/buzones/consulta_unificada.js'))?>"></script>
-<script defer src="../../publico/js/buzones/exportar_notificaciones_sunafil.js?v=20261102_1"></script>
+<script defer src="../../publico/js/buzones/exportar_notificaciones_sunafil.js?v=20261204_1"></script>
 <script src="../../publico/js/interfaz/tablas_adaptables.js?v=<?=(int)@filemtime(__DIR__.'/../../publico/js/interfaz/tablas_adaptables.js')?>"></script>
 <script defer src="<?=htmlspecialchars(asesconRecurso('publico/js/buzones/pdf_sunafil.js'))?>"></script>
 <script src="<?= htmlspecialchars(asesconRecurso('publico/js/interfaz/visor_archivos.js'), ENT_QUOTES, 'UTF-8') ?>"></script></body></html>

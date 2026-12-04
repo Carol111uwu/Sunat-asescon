@@ -10,12 +10,12 @@ $mensajeSync=$_SESSION['mensaje_sync_general']??null;unset($_SESSION['mensaje_sy
 <?php if(is_array($mensajeSync)):?><div class="notice <?=$mensajeSync['tipo']==='ok'?'good':($mensajeSync['tipo']==='error'?'bad':'')?>" role="status"><?=$esc($mensajeSync['texto']??'')?></div><?php endif;?>
 <section class="reference-panel compact sync-programacion" aria-label="Sincronización programada" style="margin:14px 0;padding:20px">
  <h2 style="margin-top:0">Sincronización programada</h2>
- <p><strong>Horario Perú:</strong> limpieza de copias de ayer entre 00:40 y 01:50; el lote diario del mes actual empieza a las 02:00 (se programa hasta las 03:00). Los meses faltantes del año vigente se programan por tandas desde las 02:00.</p>
+ <p><strong>Horario Perú:</strong> Las consultas diarias se programan de 02:00 a 03:00. Se revisan también los meses pendientes del año. Limpieza de copias temporales: 00:40–01:50.</p>
  <ol class="sync-orden">
-  <li><strong>Padrones:</strong> intentar actualización de Padrón RUC y SSCO; no marcar éxito sin datos oficiales.</li>
-  <li><strong>Buzones SOL y SUNAFIL:</strong> atender los clientes con credenciales habilitadas, respetando los errores y sin inventar documentos.</li>
-  <li><strong>Ventas RVIE y Compras RCE:</strong> actualizar el mes actual y completar los meses faltantes del año vigente para las empresas habilitadas.</li>
-  <li><strong>Declaraciones:</strong> continúan en la cola existente. <strong>Detracciones SPOT:</strong> aún falta un conector autenticado; no se presenta como sincronización exitosa.</li>
+  <li><strong>Padrones:</strong> actualizar Padrón RUC y SSCO.</li>
+  <li><strong>Buzones SOL y SUNAFIL:</strong> consultar las empresas con acceso habilitado.</li>
+  <li><strong>Ventas RVIE y Compras RCE:</strong> actualizar el mes actual y los meses pendientes del año.</li>
+  <li><strong>Declaraciones:</strong> consultas programadas. <strong>Detracciones SPOT:</strong> consulta automática no disponible.</li>
  </ol>
  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
   <form method="post" action="<?=$esc(asesconUrl('controladores/sincronizacion/ControladorSincronizacionGeneral.php'))?>" onsubmit="return confirm('¿Programar las consultas del mes actual y los demás módulos disponibles?');">
@@ -28,10 +28,10 @@ $mensajeSync=$_SESSION['mensaje_sync_general']??null;unset($_SESSION['mensaje_sy
    <button class="reference-btn" type="submit"><?=$pausada?'Reanudar sincronización':'Pausar sincronización'?></button>
   </form>
  </div>
- <small>Pausar detiene la asignación de nuevas tareas y conserva la pausa manual. La limpieza diaria elimina automáticamente copias antiguas; la pausa no bloquea la limpieza.</small>
+ <small>La pausa detiene nuevas consultas, no la limpieza diaria. Las consultas en curso pueden terminar.</small>
 </section>
 <?php require __DIR__.'/componentes/progreso_global.php'; ?>
-<p class="reference-subtle">La barra muestra tareas reales. Si la ejecución nocturna no está activada en cPanel, las solicitudes permanecerán pendientes; no se simula su finalización.</p>
+
 </section></main></div>
 <script src="<?=$esc(asesconUrl('publico/js/navegacion/menu_lateral.js'))?>"></script>
 <script src="<?=$esc(asesconUrl('publico/js/navegacion/busqueda_clientes.js'))?>"></script>

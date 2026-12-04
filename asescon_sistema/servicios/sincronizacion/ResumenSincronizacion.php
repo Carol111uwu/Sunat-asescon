@@ -21,9 +21,9 @@ final class ResumenSincronizacion
         'SIRE_CERO_NO_CONFIRMADO'=>'No fue posible comprobar que la propuesta oficial esté vacía. Se conservaron los datos y el archivo para revisión manual.',
         'TICKET_SUNAT_SIN_RESPUESTA'=>'SUNAT no finalizó la consulta en dos horas. Mes pendiente de verificar; nunca se presume que tenga cero comprobantes.',
         'BUZON_SIN_RESPUESTA'=>'El trabajador del buzón no terminó en dos horas. Revisa su cron y los permisos de almacenamiento privado.',
-        'BUZON_SOL_FALLIDO'=>'El conector SOL no terminó. Abre Buzón SOL para ver el diagnóstico del cliente.',
+        'BUZON_SOL_FALLIDO'=>'No se completó la consulta. Revisa el Buzón SOL.',
         'BUZON_SUNAFIL_PARCIAL'=>'SUNAFIL guardó datos parciales. Abre la casilla para ver qué categorías quedaron pendientes.',
-        'BUZON_SUNAFIL_FALLIDO'=>'El conector SUNAFIL no terminó. Abre SUNAFIL para ver el diagnóstico del cliente.',
+        'BUZON_SUNAFIL_FALLIDO'=>'No se completó la consulta. Revisa el Buzón SUNAFIL.',
         'CLIENTE_INACTIVO'=>'La empresa ya no está activa. No se realizó la consulta.',
     ];
     public static function fechaConsulta(string $valor,?DateTimeImmutable $hoy=null):string
@@ -71,7 +71,7 @@ final class ResumenSincronizacion
             elseif(isset(self::ERRORES[$codigo]))$detalle=self::ERRORES[$codigo];
             elseif($estado==='ERROR'){$codigo='CONSULTA_FALLIDA';$detalle=self::ERRORES[$codigo];}
             elseif($codigo==='TICKET_EN_PROCESO')$detalle='SUNAT está preparando el archivo. El trabajador consultará el ticket nuevamente.';
-            else{$codigo='';$detalle=$estado==='PROCESANDO'?'Consulta en proceso.':'Pendiente de ejecución por Cron.';}
+            else{$codigo='';$detalle=$estado==='PROCESANDO'?'Consulta en proceso.':'Consulta pendiente.';}
             if(in_array($modulo,['RVIE','RCE'],true)&&in_array($codigo,[
                 'CONSULTA_SUNAT_FALLIDA','TICKET_SUNAT_RECHAZADO','SIRE_ACCESO_RECHAZADO',
                 'SIRE_LIMITE_TEMPORAL','SIRE_RESPUESTA_SERVIDOR',

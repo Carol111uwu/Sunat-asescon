@@ -134,7 +134,7 @@
         const etiqueta = document.createElement("p");
         etiqueta.className = "reference-subtle";
         etiqueta.style.margin = "10px 16px";
-        etiqueta.textContent = `Empresa ${pagina} de ${grupos.length}: ${actual.nombre}${actual.ruc ? " · RUC " + actual.ruc : ""} · ${actual.filas.length} registros. Se muestran todos los de esta empresa.`;
+        etiqueta.textContent = `Empresa ${pagina} de ${grupos.length}: ${actual.nombre}${actual.ruc ? " · RUC " + actual.ruc : ""} · ${actual.filas.length} registros.`;
         contenedor.before(etiqueta);
 
         const navegacion = document.createElement("nav");
@@ -150,11 +150,11 @@
             a.textContent = titulo;
             return a;
         };
-        if (pagina > 1) navegacion.append(enlace(pagina - 1, "Anterior empresa"));
+        if (pagina > 1) navegacion.append(enlace(pagina - 1, "Empresa anterior"));
         const indicador = document.createElement("span");
         indicador.textContent = `Empresa ${pagina} de ${grupos.length}`;
         navegacion.append(indicador);
-        if (pagina < grupos.length) navegacion.append(enlace(pagina + 1, "Siguiente empresa"));
+        if (pagina < grupos.length) navegacion.append(enlace(pagina + 1, "Empresa siguiente"));
         contenedor.after(navegacion);
     }
 

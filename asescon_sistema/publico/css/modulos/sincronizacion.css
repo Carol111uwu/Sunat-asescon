@@ -64,3 +64,18 @@
 .sync-panel .reference-field{min-width:0}
 @media(max-width:1000px){.sync-filtros{grid-template-columns:1fr 1fr}.sync-filtros>*:last-child{grid-column:1/-1}}
 @media(max-width:600px){.sync-filtros{grid-template-columns:1fr}.sync-filtros>*:last-child{grid-column:auto}.sync-programacion{padding:15px!important}.sync-selector-panel{width:min(460px,88vw)}}
+
+.sync-paginacion{justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.sync-paginacion button{min-height:44px}
+.sync-selector-panel input{background:var(--superficie-tema,#fff);color:var(--tinta-principal-tema,#1d3755)}
+@media(max-width:600px){
+ .sync-selector-panel{width:100%;max-width:100%}
+ .sync-tabla-scroll table{min-width:0;width:100%;display:block}
+ .sync-tabla-scroll thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .sync-tabla-scroll tbody,.sync-tabla-scroll tr{display:block;width:100%}
+ .sync-tabla-scroll tr{border:1px solid var(--borde-tema,#e6ebf3);border-radius:8px;margin-bottom:8px;padding:8px}
+ .sync-tabla-scroll td{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:8px;min-width:0!important;max-width:none!important;padding:6px 4px;border:0;overflow-wrap:anywhere}
+ .sync-tabla-scroll td[data-label]::before{content:attr(data-label);font-weight:600;color:var(--tinta-secundaria-tema,#45556d)}
+ .sync-tabla-scroll td[colspan]{display:block}
+ .sync-tabla-scroll .sync-etiqueta{white-space:normal;overflow-wrap:anywhere}
+}

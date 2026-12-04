@@ -3,22 +3,17 @@
  const tabla=document.getElementById('tablaBuzonSol');
  if(!boton||!tabla)return;
  const celdas=['F. notificación','Cliente','Estado','F. consultado','Categoría','Asunto','Prioridad'];
- const limpiar=valor=>{
-  let texto=String(valor||'').replace(/\s+/g,' ').trim();
-  if(/^[=+\-@\t\r]/.test(texto))texto="'"+texto;
-  return '"'+texto.replace(/"/g,'""')+'"';
- };
- boton.addEventListener('click',()=>{
-  const filas=[celdas.map(limpiar).join(';')];
+ boton.addEventListener('click',async()=>{
+  const rows=[];
   for(const fila of tabla.querySelectorAll('tbody tr')){
+   if(fila.hidden)continue;
    const datos=celdas.map(c=>fila.querySelector('td[data-label="'+c+'"]'));
    if(datos.some(d=>!d))continue;
-   filas.push(datos.map(d=>limpiar(d.innerText)).join(';'));
+   rows.push(datos.map(d=>d.textContent.replace(/\s+/g,' ').trim()));
   }
-  const archivo=new Blob(['\ufeffsep=;\r\n'+filas.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const url=URL.createObjectURL(archivo);const enlace=document.createElement('a');
-  enlace.href=url;enlace.download='asescon_buzon_sol_notificaciones.csv';
-  document.body.appendChild(enlace);enlace.click();enlace.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1200);
+  if(!rows.length){alert('No hay notificaciones para exportar.');return;}
+  boton.disabled=true;
+  try{const visor=window.AsesconVisorArchivos||await window.AsesconAbrirVisor();visor.tabla({head:celdas,rows,title:'Buzón SOL',subtitle:'Notificaciones de la página actual',nombre:'asescon_buzon_sol_notificaciones.xlsx'});}
+  catch(e){alert('No se pudo abrir el Excel.');}finally{boton.disabled=false;}
  });
 })();

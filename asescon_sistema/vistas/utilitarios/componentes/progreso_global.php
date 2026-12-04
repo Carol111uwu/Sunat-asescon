@@ -10,7 +10,7 @@ $syncEnlaces=[
 <section class="reference-panel compact sync-panel" id="syncPanel"
  data-endpoint="<?=$syncEsc(asesconUrl('api/sincronizacion/estado_global.php'))?>"
  data-enlaces="<?=$syncEsc(json_encode($syncEnlaces,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR))?>" aria-label="Progreso de sincronización por empresa">
- <div class="sync-heading"><div><h2>Progreso de sincronización</h2><p class="reference-subtle">Filtra empresas, períodos y módulos para comprobar resultados y consultas pendientes.</p></div><p id="syncCronEstado" class="sync-cron" role="status">Consultando Cron…</p></div>
+ <div class="sync-heading"><div><h2>Progreso de sincronización</h2><p class="reference-subtle">Consulta el avance por empresa, período y módulo.</p></div><p id="syncCronEstado" class="sync-cron" role="status">Comprobando servicio…</p></div>
  <div class="sync-filtros">
   <div class="reference-field sync-empresa-selector"><span>Empresa</span>
    <button type="button" class="sync-selector-boton" id="syncEmpresaBoton" aria-expanded="false" aria-controls="syncEmpresaPanel">Empresas · Todas ▾</button>
@@ -28,14 +28,15 @@ $syncEnlaces=[
    <option value="PADRONES">Padrones generales (RUC y SSCO)</option><option value="PADRON_RUC">Padrón RUC</option><option value="SSCO">SSCO</option>
   </select></label>
  </div>
- <p class="reference-subtle">Selecciona un período desde 2021 para comprobar su estado. La barra de progreso muestra el lote cron actual.</p>
+ <p class="reference-subtle">Historial desde 2021. La barra muestra consultas terminadas, incluidas las que tuvieron errores.</p>
  <p id="syncGlobalEstado" role="status" aria-live="polite">Consultando el estado de sincronización…</p>
  <progress id="syncGlobalBarra" value="0" max="100" aria-label="Avance de las tareas programadas"></progress>
  <div id="syncGlobalCifras" class="sync-metricas"></div>
  <p id="syncGlobalAviso" class="sync-aviso" role="status" hidden></p>
  <div id="syncEmpresas" class="sync-empresas"></div>
+ <nav id="syncPaginacion" class="reference-actions sync-paginacion" aria-label="Páginas de empresas" hidden></nav>
  <p id="syncSinResultados" class="reference-subtle" hidden>No hay empresas que coincidan con estos filtros.</p>
- <small class="sync-nota">Fases en orden: ventas → compras → declaraciones → padrones → buzones. El cron planifica el año vigente; el filtro puede consultar el historial desde 2021 sin crear trabajos antiguos. Actualización cada 15 segundos. Puedes salir de esta página: los trabajos continúan cuando el cron está activo.</small>
+ <small class="sync-nota">Puedes cerrar esta página. Las consultas continúan mientras el servicio esté activo.</small>
  <noscript>Activa JavaScript para consultar el progreso. Las tareas programadas continúan en el servidor.</noscript>
 </section>
 <script src="<?=$syncEsc(asesconUrl('publico/js/sincronizacion/progreso_total.js'))?>?v=<?=(int)filemtime(__DIR__.'/../../../publico/js/sincronizacion/progreso_total.js')?>" defer></script>
