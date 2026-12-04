@@ -117,14 +117,12 @@ final class ReporteComprobanteSirePdf
             ] = array_pad($item, 11, '');
 
             $columnas = [
-                [76, 36, $cantidad, 'R'],
-                [85, 38, $unidad, 'L'],
-                [126, 62, $codigo, 'L'],
-                [194, 150, $descripcion ?: '—', 'L'],
-                [410, 60, $unitario, 'R'],
-                [459, 42, $igv, 'R'],
-                [501, 38, $icbper, 'R'],
-                [554, 50, $subtotal, 'R'],
+                [92, 54, $cantidad, 'R'],
+                [103, 57, $unidad, 'L'],
+                [167, 69, $codigo, 'L'],
+                [236, 188, $descripcion ?: '—', 'L'],
+                [500, 74, $unitario, 'R'],
+                [550, 45, $icbper, 'R'],
             ];
             $lineas = array_map(fn(array $c): array => $this->lineas($c[2], $c[1], 8), $columnas);
             $alto = max(array_map('count', $lineas));
@@ -202,9 +200,8 @@ final class ReporteComprobanteSirePdf
     private function cabeceraDetalle(int $y): string
     {
         $p = '36 ' . ($y - 20) . " 523 20 re S\n";
-        foreach ([56 => 'Cant.', 103 => 'Unidad', 155 => 'Código',
-                  265 => 'Descripción', 380 => 'V. unitario',
-                  438 => 'IGV', 480 => 'ICBPER', 528 => 'Subtotal'] as $x => $nombre) {
+        foreach ([64 => 'Cantidad', 126 => 'Unidad Medida', 199 => 'Código',
+                  321 => 'Descripción', 454 => 'Valor Unitario', 535 => 'ICBPER'] as $x => $nombre) {
             $p .= $this->texto($x, $y - 13, $nombre, 8, true, 'C');
         }
         return $p;

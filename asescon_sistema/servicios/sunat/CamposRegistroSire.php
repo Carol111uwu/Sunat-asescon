@@ -26,6 +26,7 @@ final class CamposRegistroSire
         $importes = array_filter($importes,static fn($v)=>is_numeric($v));
         return ['tipo'=>$campo('tipo_comprobante'),'numero'=>$campo('serie').'-'.$campo('numero'),
             'fecha'=>$dato('fecha',$campo('fecha_emision')),'moneda'=>$moneda,'moneda_importes'=>$x ? $moneda : 'PEN',
+            'nombre_comercial'=>$dato('nombre_comercial',$c?'':$campo('nombre_comercial_empresa')),
             'emisor'=>$dato('emisor',$campo($c?'razon_social_proveedor':'empresa_asescon')),
             'ruc_emisor'=>$campo($c?'ruc_proveedor':'ruc_empresa'),
             'direccion_emisor'=>$dato('direccion_emisor',$c?'':$campo('domicilio_empresa')),

@@ -390,6 +390,10 @@ final class RepositorioLecturaSire
                 'numero' => $registro['numero'],
             ]);
             if (!in_array($clave['tipo_documento'], ['01','03','07','08'], true)) return [];
+            require_once __DIR__ . '/../../servicios/sunat/CacheDetalleCpe.php';
+            $receptor = trim((string)($registro[$esCompra ? 'ruc_empresa' : 'documento_cliente'] ?? ''));
+            $detalleCpe = CacheDetalleCpe::leer($clave, $receptor);
+            if ($detalleCpe) return $detalleCpe;
             $referencia = (new ArchivoComprobante($this->conexion))->obtener($clave)['archivo_xml'] ?? '';
             if ($referencia === '') {
                 $referencia = (new ComprobanteSunat($this->conexion))->buscarArchivo(

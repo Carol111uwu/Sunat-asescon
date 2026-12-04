@@ -173,3 +173,17 @@
 
 .rce-seleccion-cantidad { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700; color:var(--texto-acento-tema, #234d70); }
 .rce-seleccion-cantidad select { min-width:110px; padding:8px; border:1px solid var(--borde-tema, #ccdce8); border-radius:8px; background:var(--superficie-tema, #fff); color:var(--texto-acento-tema, #173956); }
+
+@media(max-width:800px){
+ .rce-query,.rce-query-header>*,.rce-proceso-encabezado>*,#rceDatosVista,#rceResultados{min-width:0;max-width:100%}
+ .rce-query .reference-filter-grid.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .rce-query .reference-filter-grid.three>.reference-field:first-child{grid-column:1/-1}
+ .rce-top-actions>.reference-btn{flex:1 1 140px;min-height:44px;white-space:normal}
+ .rce-consulta-actions{align-items:stretch}
+ .rce-consulta-actions>.reference-btn{min-height:44px}
+ #rceResultados .reference-table-title,#rceResultados .reference-table-title>*,#rceResultados .reference-table-actions{min-width:0;max-width:100%;flex-wrap:wrap}
+ #rceResultados .reference-table-actions>.reference-btn{min-height:44px;white-space:normal}
+ #rceResultados .rce-fila-acciones{flex-wrap:wrap;width:auto;max-width:100%}
+ #rceResultados .rce-icono-accion{width:44px;height:44px}
+ #rceResultados .table-container{max-width:100%;overscroll-behavior-inline:contain}
+}

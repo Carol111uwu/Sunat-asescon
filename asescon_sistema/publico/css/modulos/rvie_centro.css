@@ -48,3 +48,17 @@
 .sire-boton-recuperar { padding:6px 11px!important;font-size:11px!important;white-space:normal; }
 .sire-boton-pausa { padding:7px 12px!important;font-size:12px!important;white-space:normal; }
 .sire-pendientes-anuales[hidden],.sire-boton-pausa[hidden] { display:none!important; }
+
+@media(max-width:800px){
+ .rvie-query,.rvie-query-header>*,.rvie-proceso-encabezado>*,#rvieDatosVista,#rvieResultados{min-width:0;max-width:100%}
+ .rvie-query .reference-filter-grid.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .rvie-query .reference-filter-grid.three>.reference-field:first-child{grid-column:1/-1}
+ .rvie-top-actions>.reference-btn{flex:1 1 140px;min-height:44px;white-space:normal}
+ .rvie-consulta-actions{align-items:stretch}
+ .rvie-consulta-actions>.reference-btn{min-height:44px}
+ #rvieResultados .reference-table-title,#rvieResultados .reference-table-title>*,#rvieResultados .reference-table-actions{min-width:0;max-width:100%;flex-wrap:wrap}
+ #rvieResultados .reference-table-actions>.reference-btn{min-height:44px;white-space:normal}
+ #rvieResultados .rce-fila-acciones{flex-wrap:wrap;width:auto;max-width:100%}
+ #rvieResultados .rce-icono-accion{width:44px;height:44px}
+ #rvieResultados .table-container{max-width:100%;overscroll-behavior-inline:contain}
+}
